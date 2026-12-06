@@ -5,15 +5,16 @@ Jeopardy-artige Quizze, und an jedem Abend hostet ein anderer sein Quiz live im
 Voice-Channel. Gespielt wird im Browser mit Buzzer, Timer, Medien, Teams und Leaderboard.
 
 Der vollständige Plan steht in [`docs/plan.md`](docs/plan.md), die Regeln des ursprünglichen
-Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md).
+Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), Installation und Betrieb auf dem VPS
+in [`docs/runbook.md`](docs/runbook.md).
 
 ## Stand
 
 | Meilenstein | Inhalt                                                                            | Status |
 | ----------- | --------------------------------------------------------------------------------- | ------ |
 | M0          | Fundament: Monorepo, TypeScript, Lint, Tests, CI, Server- und Web-Skelett         | ✅     |
-| M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                        | ⏳     |
-| M2          | Spiel-Engine (Einzel + Team)                                                      | –      |
+| M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                        | ✅     |
+| M2          | Spiel-Engine (Einzel + Team)                                                      | ⏳     |
 | M3          | Quiz-Editor mit Co-Autoren                                                        | –      |
 | M4          | Live-Spiel (erster echter Abend)                                                  | –      |
 | M5–M12      | Teams-UI, Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung | –      |
@@ -31,7 +32,7 @@ Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md).
 ## Loslegen
 
 Voraussetzungen: Node.js ≥ 22 (empfohlen 24, siehe `.nvmrc`), pnpm 10 über Corepack und
-Docker für die lokale Datenbank (ab M1).
+Docker für die lokale Datenbank (PostgreSQL 17 inkl. Testdatenbank).
 
 ```bash
 corepack enable
@@ -55,7 +56,11 @@ pnpm dev
 
 Danach läuft die App auf <http://localhost:5173>. Vite leitet `/api`, `/m` und `/socket.io`
 an den Server auf Port 3000 weiter, der Browser spricht also wie in Produktion nur mit einer
-Origin.
+Origin. Der Server spielt die Datenbank-Migrationen beim Start automatisch ein.
+
+Anmelden lokal: Mit `DEV_LOGIN=true` (Standard in `.env.example`) gibt es einen Login nur per
+Name, praktisch für mehrere Testspieler in verschiedenen Browserprofilen. Für den echten
+Discord-Login die Discord-Variablen in `.env` setzen (siehe [Runbook](docs/runbook.md#1-discord-application-anlegen)).
 
 ## Befehle
 
@@ -68,12 +73,17 @@ Origin.
 | `pnpm format` / `pnpm format:check` | Prettier anwenden bzw. prüfen                                |
 | `pnpm build`                        | Server bündeln (esbuild) und Web bauen (Vite)                |
 | `pnpm e2e`                          | Playwright gegen den Produktions-Build (vorher `pnpm build`) |
+| `pnpm db:generate`                  | Migration aus `apps/server/src/db/schema.ts` erzeugen        |
+| `pnpm db:migrate`                   | Migrationen manuell einspielen                               |
 
 Produktion lokal ausprobieren: Nach `pnpm build` liefert der Server die gebaute SPA selbst aus.
 
 ```bash
-WEB_DIST_DIR=apps/web/dist NODE_ENV=production node apps/server/dist/main.js
+WEB_DIST_DIR=apps/web/dist DEV_LOGIN=true node apps/server/dist/main.js
 ```
+
+Die Server-Tests laufen gegen eine echte Datenbank (`quizzer_test`, Adresse über
+`TEST_DATABASE_URL` änderbar) und setzen deren Schema bei jedem Lauf zurück.
 
 ## Struktur
 
@@ -84,8 +94,8 @@ apps/
 packages/
   shared/    zod-Schemas, Protokoll, später Quiz-Modell, Ops und Import
   engine/    Spielregeln als reine Funktion reduce(state, input, ctx)
-docker/      Container-Konfiguration (Postgres-Init, später Dockerfile, Caddy, coturn)
-docs/        Plan und Regeln des Originals
+docker/      Dockerfile, Caddyfile, Backup-Skript, Postgres-Init für die Entwicklung
+docs/        Plan, Regeln des Originals, Runbook
 ```
 
 ## Sicherheit

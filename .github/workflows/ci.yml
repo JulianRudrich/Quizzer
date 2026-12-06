@@ -71,3 +71,58 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  docker:
+    name: Docker image
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -f docker/Dockerfile -t quizzer:ci .
+
+      - name: Start the image against Postgres
+        run: |
+          docker network create quizzer-ci
+          docker run -d --name db --network quizzer-ci \
+            -e POSTGRES_USER=quizzer -e POSTGRES_PASSWORD=quizzer -e POSTGRES_DB=quizzer \
+            postgres:17-alpine
+          timeout 60 bash -c 'until docker exec db pg_isready -U quizzer -d quizzer >/dev/null 2>&1; do sleep 1; done'
+          docker run -d --name app --network quizzer-ci -p 3000:3000 \
+            -e DATABASE_URL=postgres://quizzer:quizzer@db:5432/quizzer \
+            -e PUBLIC_URL=https://quiz.example.com \
+            -e DISCORD_CLIENT_ID=ci -e DISCORD_CLIENT_SECRET=ci \
+            -e DISCORD_GUILD_ID=123456789012345678 \
+            quizzer:ci
+          timeout 60 bash -c 'until curl -fsS http://localhost:3000/api/health >/dev/null 2>&1; do sleep 1; done'
+
+      - name: Smoke-test the container
+        run: |
+          curl -fsS http://localhost:3000/api/health
+          curl -fsS http://localhost:3000/ | grep -q 'id="root"'
+          # The dev login must not exist in production.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' -d '{"name":"x"}' \
+            http://localhost:3000/api/auth/dev-login)
+          test "$status" = 404
+          test "$(docker inspect --format '{{ .Config.User }}' quizzer:ci)" = node
+
+      - name: Container logs
+        if: always()
+        run: docker logs app || true
+
+      - name: Push to GitHub Container Registry
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag quizzer:ci "$image:latest"
+          docker tag quizzer:ci "$image:sha-${GITHUB_SHA::12}"
+          docker push "$image:latest"
+          docker push "$image:sha-${GITHUB_SHA::12}"

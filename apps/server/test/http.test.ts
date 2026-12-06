@@ -2,13 +2,20 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp, type App } from '../src/app';
-import { parseEnv } from '../src/env';
+import type { App } from '../src/app';
+import type { Database } from '../src/db/client';
+import { createTestApp, testDatabase, testEnv } from './helpers';
+
+let database: Database;
+beforeAll(() => {
+  database = testDatabase();
+});
+afterAll(() => database.close());
 
 describe('without a built SPA', () => {
   let app: App;
   beforeAll(async () => {
-    app = await buildApp(parseEnv({ NODE_ENV: 'test' }));
+    app = await createTestApp(testEnv(), database);
   });
   afterAll(() => app.close());
 
@@ -33,7 +40,7 @@ describe('with a built SPA', () => {
     mkdirSync(join(dist, 'assets'));
     writeFileSync(join(dist, 'index.html'), '<!doctype html><title>SPA</title>');
     writeFileSync(join(dist, 'assets', 'app-abc123.js'), 'console.log(1)');
-    app = await buildApp(parseEnv({ NODE_ENV: 'test', WEB_DIST_DIR: dist }));
+    app = await createTestApp(testEnv({ WEB_DIST_DIR: dist }), database);
   });
   afterAll(async () => {
     await app.close();

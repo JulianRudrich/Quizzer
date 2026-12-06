@@ -1,5 +1,6 @@
-// Bundles the server (incl. workspace packages, which ship TypeScript sources) into dist/.
-// Third-party dependencies stay external and are installed in the runtime image.
+// Bundles the server into dist/. Workspace packages (@quizzer/*, devDependencies) ship
+// TypeScript sources and are bundled in; everything in `dependencies` stays external and is
+// installed in the runtime image (`pnpm deploy --prod`).
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 

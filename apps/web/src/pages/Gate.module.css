@@ -29,3 +29,50 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+.error {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #fff;
+  background: rgba(217, 59, 67, 0.25);
+  border: 1.5px solid var(--bad-soft);
+  border-radius: 8px;
+}
+
+.devForm {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  text-align: left;
+}
+
+.devTitle {
+  margin: 0 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Input with gold underline, as in the original login form (legacy line 148). */
+.field {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font: 500 19px var(--font-body);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  border-radius: 3px;
+}

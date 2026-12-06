@@ -1,25 +1,13 @@
-import { Button } from '../components/Button';
-import { Card } from '../components/Card';
-import { Logo } from '../components/Logo';
-import { ServerStatus } from '../components/ServerStatus';
-import { de } from '../i18n/de';
+import { useQuery } from '@tanstack/react-query';
+import { meQuery } from '../api/auth';
+import { LoginGate } from './LoginGate';
+import { Dashboard } from './Dashboard';
 import styles from './Gate.module.css';
 
 export function Home() {
-  return (
-    <main className={styles.gate}>
-      <div className={styles.box}>
-        <Logo className={styles.logo} />
-        <Card title={de.login.title}>
-          <p className={styles.lead}>{de.login.lead}</p>
-          {/* Becomes a link to /api/auth/discord/login once auth lands (M1). */}
-          <Button variant="discord" block disabled title={de.login.comingSoon}>
-            {de.login.discord}
-          </Button>
-          <p className={styles.hint}>{de.login.comingSoon}</p>
-          <ServerStatus />
-        </Card>
-      </div>
-    </main>
-  );
+  const { data: me, isPending } = useQuery(meQuery);
+  if (isPending) return <main className={styles.gate} aria-busy="true" />;
+  // A failed /api/me (server down) also lands on the login gate, which shows the server status.
+  if (!me) return <LoginGate returnTo="/" />;
+  return <Dashboard user={me} />;
 }

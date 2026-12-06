@@ -1,10 +1,17 @@
 import { Server as SocketServer } from 'socket.io';
 import { buildApp } from './app';
-import { loadDotEnv, parseEnv } from './env';
+import { runMigrations } from './db/migrate';
+import { loadDotEnv, parseEnv, usesSecureCookies } from './env';
 
 loadDotEnv();
 const env = parseEnv(process.env);
+
+await runMigrations(env.DATABASE_URL);
 const app = await buildApp(env);
+
+if (env.NODE_ENV === 'production' && !usesSecureCookies(env)) {
+  app.log.warn('PUBLIC_URL is not https: session cookies are sent without the Secure flag');
+}
 
 const io = new SocketServer(app.server, {
   path: '/socket.io',

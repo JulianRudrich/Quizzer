@@ -1,0 +1,37 @@
+.page {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.main {
+  width: 100%;
+}
+
+.welcome {
+  margin-bottom: 24px;
+}
+
+.greeting {
+  margin: 0 0 6px;
+  font-family: var(--font-slab);
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 34px);
+  color: var(--gold);
+}
+
+.lead,
+.muted {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}

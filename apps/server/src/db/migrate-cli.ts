@@ -1,2 +1,7 @@
-// Placeholder until the database schema lands in M1.
-console.log('No migrations yet.');
+import { loadDotEnv, parseEnv } from '../env';
+import { runMigrations } from './migrate';
+
+loadDotEnv();
+const env = parseEnv(process.env);
+await runMigrations(env.DATABASE_URL);
+console.log('Migrations applied.');

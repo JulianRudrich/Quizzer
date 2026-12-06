@@ -1,0 +1,21 @@
+.avatar,
+.fallback {
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.avatar {
+  object-fit: cover;
+  background: var(--line);
+  border: 2px solid var(--gold);
+}
+
+.fallback {
+  display: inline-grid;
+  place-items: center;
+  font: 700 calc(var(--size) * 0.45) var(--font-logo);
+  color: var(--head);
+  background: var(--gold);
+}
