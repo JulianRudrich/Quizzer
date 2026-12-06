@@ -5,8 +5,9 @@ Jeopardy-artige Quizze, und an jedem Abend hostet ein anderer sein Quiz live im
 Voice-Channel. Gespielt wird im Browser mit Buzzer, Timer, Medien, Teams und Leaderboard.
 
 Der vollständige Plan steht in [`docs/plan.md`](docs/plan.md), die Regeln des ursprünglichen
-Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), Installation und Betrieb auf dem VPS
-in [`docs/runbook.md`](docs/runbook.md).
+Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), der Aufbau von Quiz-Modell und
+Spiel-Engine in [`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem
+VPS in [`docs/runbook.md`](docs/runbook.md).
 
 ## Stand
 
@@ -14,8 +15,8 @@ in [`docs/runbook.md`](docs/runbook.md).
 | ----------- | --------------------------------------------------------------------------------- | ------ |
 | M0          | Fundament: Monorepo, TypeScript, Lint, Tests, CI, Server- und Web-Skelett         | ✅     |
 | M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                        | ✅     |
-| M2          | Spiel-Engine (Einzel + Team)                                                      | ⏳     |
-| M3          | Quiz-Editor mit Co-Autoren                                                        | –      |
+| M2          | Spiel-Engine (Einzel + Team)                                                      | ✅     |
+| M3          | Quiz-Editor mit Co-Autoren                                                        | ⏳     |
 | M4          | Live-Spiel (erster echter Abend)                                                  | –      |
 | M5–M12      | Teams-UI, Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung | –      |
 
@@ -92,8 +93,8 @@ apps/
   server/    Fastify-API, Socket.IO, später Auth, Quizze, Medien, Spiele
   web/       React-SPA im Dinopardy-Look, Playwright-Tests unter e2e/
 packages/
-  shared/    zod-Schemas, Protokoll, später Quiz-Modell, Ops und Import
-  engine/    Spielregeln als reine Funktion reduce(state, input, ctx)
+  shared/    zod-Schemas: Quiz-Modell, Spielkommandos, REST-Protokoll, später Ops und Import
+  engine/    Spielregeln als reine Funktion reduce(state, input, ctx), Projektionen, Undo
 docker/      Dockerfile, Caddyfile, Backup-Skript, Postgres-Init für die Entwicklung
 docs/        Plan, Regeln des Originals, Runbook
 ```

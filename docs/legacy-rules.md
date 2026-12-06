@@ -129,3 +129,20 @@ Diese Punkte behebt die neue App bewusst:
   Lösung.
 - Bei offener Frage konnte ein Rejoin den Startspieler neu auslosen (Alt Z. 629–650).
 - Genau ein Quiz pro Gamemaster-Browser, nicht teilbar, keine Historie.
+
+## Bewusste Abweichungen in `packages/engine`
+
+Die Engine übernimmt die Regeln oben. Wo sie davon abweicht, ist das Absicht:
+
+| Thema                      | Original                                                         | Neu                                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Buzzer-Reihenfolge         | Uhr des Spielers                                                 | Ankunft am Server; jeder Buzz nennt sein Buzzer-Fenster, ein verspäteter Buzz landet nie im nächsten                                 |
+| Startspieler               | Neu ausgelost bei jeder Änderung der Spielerliste (`answered=0`) | Ausgelost beim Spielstart (Lobby) und beim Rundenwechsel; neu nur, wenn der Zuginhaber geht, solange in der Runde nichts beendet ist |
+| Offene Frage               | Rejoin konnte den Startspieler neu auslosen (Alt Z. 629–650)     | Bei offener Frage ändert sich der Zug nie, angepasst wird erst danach                                                                |
+| Sitzreihenfolge            | faktisch alphabetisch (Firebase-Sortierung)                      | Beitrittsreihenfolge, in der Lobby vom Host änderbar                                                                                 |
+| Anwesenheit                | 35 s ohne Herzschlag                                             | Socket-Verbindung; nach einem Abbruch 15 s Gnadenfrist („verbindet …“), nach einem Server-Neustart für alle neu                      |
+| Niemand mehr da            | Zug blieb beim abwesenden Spieler hängen                         | kein Zug; wer zuerst zurückkommt, ist als Nächster nach dem verdrängten Zuginhaber dran                                              |
+| Spiel beenden              | „Spiel zurücksetzen“ wertet immer                                | Host entscheidet, ob gewertet wird; ohne beendete Frage gilt das Spiel als abgebrochen                                               |
+| Offene Frage bei Spielende | –                                                                | zählt als gespielt, wenn es schon eine Fehlantwort gab (wie beim Schließen)                                                          |
+| Format und Punkte          | 2 Boards à 6 × 4, feste Faktoren                                 | 1–5 Runden, je 1–8 Kategorien × 1–8 Zeilen, Faktoren und Timer pro Quiz einstellbar, optional „wer richtig antwortet, wählt“         |
+| Team-Modus                 | –                                                                | Teams sind Contestants: gleiche Regeln, jedes Mitglied kann für sein Team buzzern, jedes Team einmal pro Frage                       |
