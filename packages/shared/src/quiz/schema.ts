@@ -17,11 +17,17 @@ export const QUIZ_LIMITS = {
   hostNotes: 2000,
   name: 40,
   points: 100_000,
+  title: 80,
+  description: 500,
   /** Clip positions: at most 6 hours into a file. */
   clipMs: 6 * 60 * 60 * 1000,
 } as const;
 
 export const QuizId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'invalid id');
+
+/** Title and description live next to the document (columns of the quiz), not inside it. */
+export const QuizTitle = z.string().trim().min(1).max(QUIZ_LIMITS.title);
+export const QuizDescription = z.string().max(QUIZ_LIMITS.description);
 
 export const MediaId = QuizId;
 
@@ -117,7 +123,7 @@ export const QuizRound = z
   });
 export type QuizRound = z.infer<typeof QuizRound>;
 
-const ScoreFactor = z.number().min(-10).max(10);
+export const ScoreFactor = z.number().min(-10).max(10);
 
 /** Multipliers of a question's points; the defaults are the rules of the original Dinopardy. */
 export const QuizScoring = z.object({
@@ -136,14 +142,18 @@ export const TurnRule = z.enum([
 ]);
 export type TurnRule = z.infer<typeof TurnRule>;
 
+export const MaxPlayers = z.int().min(2).max(MAX_PLAYERS_LIMIT);
+/** Answer timer the host can start per question; 0 turns it off. */
+export const AnswerTimerSec = z.int().min(0).max(300);
+export const BuzzerWindowSec = z.int().min(3).max(120);
+
 export const QuizSettings = z.object({
-  maxPlayers: z.int().min(2).max(MAX_PLAYERS_LIMIT).default(6),
-  /** Answer timer the host can start per question; 0 turns it off. */
-  answerTimerSec: z.int().min(0).max(300).default(30),
+  maxPlayers: MaxPlayers.default(6),
+  answerTimerSec: AnswerTimerSec.default(30),
   buzzer: z
     .object({
       enabled: z.boolean().default(true),
-      windowSec: z.int().min(3).max(120).default(30),
+      windowSec: BuzzerWindowSec.default(30),
     })
     .prefault({}),
   scoring: QuizScoring.prefault({}),
