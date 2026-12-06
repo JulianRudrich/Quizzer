@@ -1,0 +1,59 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.label {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* Gold underline like the original's inputs (legacy line 148). */
+.input {
+  width: 100%;
+  padding: 9px 11px;
+  font: 400 17px/1.35 var(--font-body);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  border-radius: 3px;
+}
+
+textarea.input {
+  min-height: 84px;
+  resize: vertical;
+  /* Quiz texts keep their line breaks. */
+  white-space: pre-wrap;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}

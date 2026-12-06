@@ -1,10 +1,35 @@
-import type { UserDto } from '@quizzer/shared';
+import { QUIZ_LIMITS, type QuizSummary, type UserDto } from '@quizzer/shared';
+import { useQuery } from '@tanstack/react-query';
+import { type FormEvent, useId, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { quizzesQuery, useCreateQuiz } from '../api/quizzes';
 import { AppHeader } from '../components/AppHeader';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { de } from '../i18n/de';
+import { cx } from '../lib/cx';
 import styles from './Dashboard.module.css';
 
 export function Dashboard({ user }: { user: UserDto }) {
+  const quizzes = useQuery(quizzesQuery);
+  const mine = quizzes.data?.filter((quiz) => quiz.access !== 'none') ?? [];
+  const others = quizzes.data?.filter((quiz) => quiz.access === 'none') ?? [];
+
+  const list = (items: QuizSummary[], empty: string, editable: boolean) => {
+    if (quizzes.isPending) return <p className={styles.muted} aria-busy="true" />;
+    if (quizzes.isError) return <p className={styles.error}>{de.quizzes.loadFailed}</p>;
+    if (items.length === 0) return <p className={styles.muted}>{empty}</p>;
+    return (
+      <ul className={styles.quizzes}>
+        {items.map((quiz) => (
+          <li key={quiz.id}>
+            <QuizItem quiz={quiz} editable={editable} />
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <div className={styles.page}>
       <AppHeader user={user} />
@@ -13,18 +38,87 @@ export function Dashboard({ user }: { user: UserDto }) {
           <h2 className={styles.greeting}>{de.dashboard.greeting(user.displayName)}</h2>
           <p className={styles.lead}>{de.dashboard.lead}</p>
         </section>
-        <div className={styles.grid}>
-          <Card title={de.dashboard.myQuizzes}>
-            <p className={styles.muted}>{de.dashboard.myQuizzesSoon}</p>
+        <div className={styles.columns}>
+          <Card title={de.quizzes.mine}>
+            <CreateQuizForm />
+            {list(mine, de.quizzes.empty, true)}
           </Card>
-          <Card title={de.dashboard.join}>
-            <p className={styles.muted}>{de.dashboard.joinSoon}</p>
-          </Card>
-          <Card title={de.dashboard.history}>
-            <p className={styles.muted}>{de.dashboard.historySoon}</p>
-          </Card>
+          <div className={styles.side}>
+            <Card title={de.quizzes.others}>
+              {list(others, de.quizzes.othersEmpty, false)}
+              <p className={cx(styles.muted, styles.hint)}>{de.quizzes.othersHint}</p>
+            </Card>
+            <Card title={de.dashboard.join}>
+              <p className={styles.muted}>{de.dashboard.joinSoon}</p>
+            </Card>
+            <Card title={de.dashboard.history}>
+              <p className={styles.muted}>{de.dashboard.historySoon}</p>
+            </Card>
+          </div>
         </div>
       </main>
     </div>
+  );
+}
+
+function QuizItem({ quiz, editable }: { quiz: QuizSummary; editable: boolean }) {
+  return (
+    <article className={styles.quiz}>
+      {editable ? (
+        <Link to={`/quizzes/${quiz.id}/edit`} className={styles.quizTitle}>
+          {quiz.title}
+        </Link>
+      ) : (
+        <span className={styles.quizTitle}>{quiz.title}</span>
+      )}
+      <p className={styles.meta}>
+        {quiz.access === 'editor' && <span className={styles.tag}>{de.quizzes.coAuthor}</span>}
+        {quiz.access !== 'owner' && <span>{de.quizzes.by(quiz.owner.displayName)}</span>}
+        <span className={quiz.playable ? styles.playable : undefined}>
+          {quiz.playable ? de.quizzes.playable : de.quizzes.notPlayable}
+        </span>
+      </p>
+      {quiz.description.trim() !== '' && <p className={styles.description}>{quiz.description}</p>}
+    </article>
+  );
+}
+
+function CreateQuizForm() {
+  const id = useId();
+  const [title, setTitle] = useState('');
+  const create = useCreateQuiz();
+  const navigate = useNavigate();
+  const trimmed = title.trim();
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (trimmed === '' || create.isPending) return;
+    create.mutate(trimmed, {
+      onSuccess: (quiz) => void navigate(`/quizzes/${quiz.id}/edit`),
+    });
+  };
+
+  return (
+    <form className={styles.create} onSubmit={submit}>
+      <label htmlFor={id} className="visually-hidden">
+        {de.quizzes.newTitle}
+      </label>
+      <input
+        id={id}
+        className={styles.input}
+        value={title}
+        maxLength={QUIZ_LIMITS.title}
+        placeholder={de.quizzes.newTitle}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <Button type="submit" disabled={trimmed === '' || create.isPending}>
+        {de.quizzes.create}
+      </Button>
+      {create.isError && (
+        <p role="alert" className={styles.error}>
+          {de.quizzes.createFailed}
+        </p>
+      )}
+    </form>
   );
 }

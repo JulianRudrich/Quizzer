@@ -1,5 +1,6 @@
 import { AuthProvidersResponse, MeResponse, type UserDto } from '@quizzer/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { closeSocket } from '../realtime/socket';
 import { ApiError, apiGet, apiPost, apiPostEmpty, isUnauthenticated } from './client';
 
 const USER_INDEPENDENT_QUERIES = new Set(['health', 'me', 'auth']);
@@ -44,6 +45,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => apiPostEmpty('/api/auth/logout'),
     onSuccess: () => {
+      closeSocket();
       queryClient.setQueryData(meQuery.queryKey, null);
       // Drop everything that belonged to the previous user. `me` must stay in the cache:
       // removing an observed query would leave its observers on a detached instance.

@@ -1,0 +1,191 @@
+/* The game board of the original (legacy lines 165–181) with inputs in place of the labels. */
+.scroller {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.board {
+  display: grid;
+  gap: 8px;
+  min-width: min-content;
+  padding: 8px;
+  background: var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-board);
+}
+
+.corner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.category,
+.rowHeader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  background: var(--head);
+  border-radius: 4px;
+}
+
+.categoryName {
+  width: 100%;
+  padding: 6px 2px;
+  font: 700 15px var(--font-body);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 3px;
+}
+
+.categoryName::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.categoryName:hover {
+  border-bottom-color: var(--muted);
+}
+
+.categoryName:focus-visible {
+  outline: none;
+  border-bottom-color: var(--gold);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.points {
+  width: 100%;
+  padding: 4px 2px;
+  font: 400 18px var(--font-slab);
+  text-align: center;
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  border-radius: 3px;
+}
+
+.tile {
+  position: relative;
+  min-height: 98px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 8px;
+  color: var(--text);
+  background: linear-gradient(180deg, var(--tile-hover) 0%, var(--tile) 100%);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}
+
+.tile:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+/* Selected like the active player of the original: white frame and glow. */
+.tile[aria-pressed='true'] {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 22px 4px rgba(255, 255, 255, 0.45);
+}
+
+.tilePoints {
+  font: 400 clamp(20px, 2.1vw, 28px) var(--font-slab);
+  color: var(--gold);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.snippet {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  /* Room for the slant of italic text, which overflow would cut off. */
+  padding: 0 3px;
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.empty .snippet {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.answered {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 14px;
+  color: #7be3a4;
+}
+
+/* Someone else works on this. */
+.busy {
+  box-shadow: inset 0 0 0 3px var(--who);
+}
+
+.badges {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  gap: 2px;
+}
+
+.add {
+  font: 500 15px var(--font-body);
+  color: var(--muted);
+  background: transparent;
+  border: 2px dashed var(--muted);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.add:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.addCategory {
+  writing-mode: vertical-rl;
+}
+
+.addRow {
+  padding: 8px;
+}

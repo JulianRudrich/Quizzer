@@ -46,6 +46,20 @@ export async function apiPost<S extends z.ZodType>(
   return schema.parse(await request(path, { method: 'POST', body: JSON.stringify(body) }));
 }
 
+/** PUT or DELETE with a JSON response. */
+export async function apiSend<S extends z.ZodType>(
+  method: 'PUT' | 'DELETE',
+  path: string,
+  schema: S,
+): Promise<z.output<S>> {
+  return schema.parse(await request(path, { method }));
+}
+
+/** DELETE without a response body (204). */
+export async function apiDelete(path: string): Promise<void> {
+  await request(path, { method: 'DELETE' });
+}
+
 /** POST without a response body (204). */
 export async function apiPostEmpty(path: string, body?: unknown): Promise<void> {
   await request(path, {

@@ -12,7 +12,7 @@ export function NoAccess() {
         <Logo className={styles.logo} />
         <Card title={de.noAccess.title}>
           <p className={styles.lead}>{de.noAccess.text}</p>
-          <a className={buttonClass('discord', true)} href={discordLoginUrl('/')}>
+          <a className={buttonClass('discord', { block: true })} href={discordLoginUrl('/')}>
             {de.noAccess.retry}
           </a>
           <p className={styles.hint}>{de.noAccess.hint}</p>

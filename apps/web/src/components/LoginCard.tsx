@@ -65,7 +65,7 @@ export function LoginCard({ returnTo }: { returnTo: string }) {
           <p className={styles.hint}>{de.login.discordMissing}</p>
         </>
       ) : (
-        <a className={buttonClass('discord', true)} href={discordLoginUrl(returnTo)}>
+        <a className={buttonClass('discord', { block: true })} href={discordLoginUrl(returnTo)}>
           {de.login.discord}
         </a>
       )}

@@ -20,6 +20,19 @@ export default defineConfig({
   build: {
     sourcemap: true,
     target: 'es2022',
+    rolldownOptions: {
+      output: {
+        // Libraries get a chunk of their own: they change less often than the app's code,
+        // so browsers keep them cached across deploys. App code that the start page and
+        // lazily loaded pages share goes into "common".
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', test: /node_modules/, priority: 2 },
+            { name: 'common', minShareCount: 2, priority: 1 },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

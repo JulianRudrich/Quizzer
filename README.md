@@ -6,7 +6,7 @@ Voice-Channel. Gespielt wird im Browser mit Buzzer, Timer, Medien, Teams und Lea
 
 Der vollständige Plan steht in [`docs/plan.md`](docs/plan.md), die Regeln des ursprünglichen
 Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), der Aufbau von Quiz-Modell und
-Spiel-Engine in [`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem
+Spiel-Engine sowie das gemeinsame Bearbeiten in [`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem
 VPS in [`docs/runbook.md`](docs/runbook.md).
 
 ## Stand
@@ -16,15 +16,15 @@ VPS in [`docs/runbook.md`](docs/runbook.md).
 | M0          | Fundament: Monorepo, TypeScript, Lint, Tests, CI, Server- und Web-Skelett         | ✅     |
 | M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                        | ✅     |
 | M2          | Spiel-Engine (Einzel + Team)                                                      | ✅     |
-| M3          | Quiz-Editor mit Co-Autoren                                                        | ⏳     |
-| M4          | Live-Spiel (erster echter Abend)                                                  | –      |
+| M3          | Quiz-Editor mit Co-Autoren                                                        | ✅     |
+| M4          | Live-Spiel (erster echter Abend)                                                  | ⏳     |
 | M5–M12      | Teams-UI, Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung | –      |
 
 ## Tech-Stack
 
 - **pnpm-Workspace** mit TypeScript (strict, ESM). Interne Pakete exportieren TS-Quellcode direkt.
 - **Web** (`apps/web`): React 19, Vite, React Router, TanStack Query, Zustand, CSS Modules.
-- **Server** (`apps/server`): Node, Fastify 5, Socket.IO, zod, pino, später PostgreSQL mit Drizzle.
+- **Server** (`apps/server`): Node, Fastify 5, Socket.IO, zod, pino, PostgreSQL mit Drizzle.
 - **Geteilt** (`packages/shared`): zod-Schemas und Protokoll-Typen für Client und Server.
 - **Engine** (`packages/engine`): reine, deterministische Spiellogik ohne I/O.
 - **Qualität**: ESLint (typescript-eslint mit Typinformationen), Prettier, Vitest, Playwright,

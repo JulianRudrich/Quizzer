@@ -12,7 +12,7 @@ export function NotFound() {
         <Logo className={styles.logo} />
         <Card title={de.notFound.title}>
           <p className={styles.lead}>{de.notFound.text}</p>
-          <Link to="/" className={buttonClass('gold', true)}>
+          <Link to="/" className={buttonClass('gold', { block: true })}>
             {de.notFound.back}
           </Link>
         </Card>
