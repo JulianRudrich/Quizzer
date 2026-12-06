@@ -15,11 +15,17 @@ import { discordSettings, type Env, publicOrigin } from './env';
 import { errorHandler, sendError } from './http/errors';
 import { originGuard } from './http/origin';
 import { isSpaNavigation, registerSpa } from './http/static';
+import { QuizService } from './quizzes/service';
+import { createSocketServer, sessionRoom } from './realtime/io';
+import { QuizEditorHub } from './realtime/quizEditor';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
+import { quizRoutes } from './routes/quizzes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SESSION_PURGE_INTERVAL_MS = 60 * 60 * 1000;
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+/** Deduplication state of an editor is kept this long after its last edit. */
+const EDIT_CLIENT_TTL_MS = 30 * DAY_MS;
 
 /** Collaborators that tests replace (database, outgoing HTTP, clock). */
 export interface AppDeps {
@@ -65,11 +71,32 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   await app.register(fastifyCookie);
   await app.register(authPlugin, { sessions, cookies, now });
 
+  const io = createSocketServer(app, {
+    sessions,
+    cookies,
+    allowedOrigin: publicOrigin(env),
+    now,
+  });
+  const quizzes = new QuizService(database.db, now);
+  const editor = new QuizEditorHub(io, quizzes, app.log);
+  io.on('connection', (socket) => editor.register(socket));
+  // A logged-out session must not keep live connections.
+  const endSession = (tokenHash: Buffer) => io.in(sessionRoom(tokenHash)).disconnectSockets(true);
+
   await app.register(
     async (api) => {
       await api.register(healthRoutes, { env });
-      await api.register(authRoutes, { env, db: database.db, sessions, cookies, discord, now });
+      await api.register(authRoutes, {
+        env,
+        db: database.db,
+        sessions,
+        cookies,
+        discord,
+        now,
+        endSession,
+      });
       await api.register(meRoutes);
+      await api.register(quizRoutes, { quizzes, editor });
     },
     { prefix: '/api' },
   );
@@ -90,7 +117,10 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
       (count) => count > 0 && app.log.info({ count }, 'purged expired sessions'),
       (err: unknown) => app.log.warn({ err }, 'session purge failed'),
     );
-  }, SESSION_PURGE_INTERVAL_MS);
+    quizzes
+      .purgeEditClients(new Date(now().getTime() - EDIT_CLIENT_TTL_MS))
+      .catch((err: unknown) => app.log.warn({ err }, 'editor state purge failed'));
+  }, PURGE_INTERVAL_MS);
   purgeTimer.unref();
 
   app.addHook('onClose', async () => {
@@ -99,7 +129,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
     if (!deps.database) await database.close();
   });
 
-  return app;
+  return Object.assign(app, { io });
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;

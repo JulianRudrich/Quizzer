@@ -1,4 +1,3 @@
-import { Server as SocketServer } from 'socket.io';
 import { buildApp } from './app';
 import { runMigrations } from './db/migrate';
 import { loadDotEnv, parseEnv, usesSecureCookies } from './env';
@@ -13,19 +12,13 @@ if (env.NODE_ENV === 'production' && !usesSecureCookies(env)) {
   app.log.warn('PUBLIC_URL is not https: session cookies are sent without the Secure flag');
 }
 
-const io = new SocketServer(app.server, {
-  path: '/socket.io',
-  serveClient: false,
-  maxHttpBufferSize: 64 * 1024,
-});
-
 let shuttingDown = false;
 async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
   app.log.info({ signal }, 'shutting down');
   try {
-    await io.close();
+    // Closes Socket.IO first (preClose hook), then the HTTP server and the database.
     await app.close();
     process.exit(0);
   } catch (err) {

@@ -23,6 +23,8 @@ export interface AuthRoutesOptions {
   cookies: CookieSettings;
   discord: DiscordClient | null;
   now: () => Date;
+  /** Ends the live (Socket.IO) connections of a session that logs out. */
+  endSession?: (tokenHash: Buffer) => void;
 }
 
 /** The OAuth state cookie carries the CSRF state and where to go after login. */
@@ -41,7 +43,7 @@ function decodeState(value: string | undefined): { state: string; returnTo: stri
 }
 
 export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, options) => {
-  const { env, db, sessions, cookies, discord, now } = options;
+  const { env, db, sessions, cookies, discord, now, endSession } = options;
 
   app.get(
     '/auth/providers',
@@ -123,7 +125,10 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, 
   }
 
   app.post('/auth/logout', async (request, reply) => {
-    if (request.session) await sessions.revoke(request.session.tokenHash);
+    if (request.session) {
+      await sessions.revoke(request.session.tokenHash);
+      endSession?.(request.session.tokenHash);
+    }
     clearSessionCookie(reply, cookies);
     return reply.code(204).send();
   });

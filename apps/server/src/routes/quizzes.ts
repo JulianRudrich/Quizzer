@@ -1,0 +1,96 @@
+import {
+  CollaboratorsResponse,
+  CreateQuizBody,
+  CreateQuizResponse,
+  QuizListResponse,
+  UserListResponse,
+} from '@quizzer/shared';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { requireUser } from '../auth/plugin';
+import { HttpError } from '../http/httpError';
+import type { CollaboratorResult, QuizError, QuizService } from '../quizzes/service';
+import type { QuizEditorHub } from '../realtime/quizEditor';
+
+export interface QuizRoutesOptions {
+  quizzes: QuizService;
+  editor: QuizEditorHub;
+}
+
+const QuizParams = z.object({ id: z.uuid() });
+const CollaboratorParams = z.object({ id: z.uuid(), userId: z.uuid() });
+
+function quizError(code: QuizError): HttpError {
+  return code === 'NOT_FOUND'
+    ? new HttpError(404, 'NOT_FOUND', 'Quiz not found')
+    : new HttpError(403, 'FORBIDDEN', 'Only the owner may do this');
+}
+
+function collaborators(result: CollaboratorResult) {
+  if (result.ok) return { collaborators: result.collaborators };
+  switch (result.code) {
+    case 'IS_OWNER':
+      throw new HttpError(400, 'IS_OWNER', 'The owner is an author already');
+    case 'USER_NOT_FOUND':
+      throw new HttpError(404, 'USER_NOT_FOUND', 'User not found');
+    default:
+      throw quizError(result.code);
+  }
+}
+
+export const quizRoutes: FastifyPluginAsyncZod<QuizRoutesOptions> = async (
+  app,
+  { quizzes, editor },
+) => {
+  app.get('/quizzes', { schema: { response: { 200: QuizListResponse } } }, async (request) => ({
+    quizzes: await quizzes.list(requireUser(request).id),
+  }));
+
+  app.post(
+    '/quizzes',
+    { schema: { body: CreateQuizBody, response: { 201: CreateQuizResponse } } },
+    async (request, reply) => {
+      const quiz = await quizzes.create(requireUser(request).id, request.body.title);
+      return reply.code(201).send({ quiz });
+    },
+  );
+
+  app.delete('/quizzes/:id', { schema: { params: QuizParams } }, async (request, reply) => {
+    const result = await quizzes.remove(request.params.id, requireUser(request).id);
+    if (!result.ok) throw quizError(result.code);
+    await editor.quizDeleted(request.params.id);
+    return reply.code(204).send();
+  });
+
+  app.put(
+    '/quizzes/:id/collaborators/:userId',
+    { schema: { params: CollaboratorParams, response: { 200: CollaboratorsResponse } } },
+    async (request) => {
+      const { id, userId } = request.params;
+      const body = collaborators(
+        await quizzes.addCollaborator(id, requireUser(request).id, userId),
+      );
+      editor.collaboratorsChanged(id, body.collaborators);
+      return body;
+    },
+  );
+
+  app.delete(
+    '/quizzes/:id/collaborators/:userId',
+    { schema: { params: CollaboratorParams, response: { 200: CollaboratorsResponse } } },
+    async (request) => {
+      const { id, userId } = request.params;
+      const body = collaborators(
+        await quizzes.removeCollaborator(id, requireUser(request).id, userId),
+      );
+      await editor.accessRevoked(id, userId);
+      editor.collaboratorsChanged(id, body.collaborators);
+      return body;
+    },
+  );
+
+  app.get('/users', { schema: { response: { 200: UserListResponse } } }, async (request) => {
+    requireUser(request);
+    return { users: await quizzes.users() };
+  });
+};

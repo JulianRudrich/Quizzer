@@ -1,4 +1,5 @@
-import { type AppDeps, buildApp } from '../src/app';
+import type { MeResponse } from '@quizzer/shared';
+import { type App, type AppDeps, buildApp } from '../src/app';
 import { createDatabase, type Database } from '../src/db/client';
 import { type Env, parseEnv } from '../src/env';
 import { TEST_DATABASE_URL } from './db-url';
@@ -96,4 +97,21 @@ export function fakeDiscord(options: FakeDiscordOptions = {}) {
 /** Turns light-my-request cookies into a Cookie header value. */
 export function cookieHeader(cookies: Array<{ name: string; value: string }>): string {
   return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+}
+
+export interface TestUser {
+  id: string;
+  name: string;
+  /** Value for a Cookie header. */
+  cookie: string;
+  token: string;
+}
+
+/** Logs in through the development login (the app needs DEV_LOGIN=true). */
+export async function devLogin(app: App, name: string): Promise<TestUser> {
+  const res = await app.inject({ method: 'POST', url: '/api/auth/dev-login', payload: { name } });
+  const sid = res.cookies.find((cookie) => cookie.name === 'quizzer_sid');
+  if (res.statusCode !== 200 || !sid) throw new Error(`dev login failed: ${res.statusCode}`);
+  const { user } = res.json<MeResponse>();
+  return { id: user.id, name, cookie: `quizzer_sid=${sid.value}`, token: sid.value };
 }
