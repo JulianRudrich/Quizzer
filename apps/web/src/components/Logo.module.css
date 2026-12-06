@@ -1,0 +1,15 @@
+/* Logo: rounded display font, gold gradient, soft glow (legacy lines 233–236). */
+.logo {
+  font-family: var(--font-logo);
+  font-weight: 700;
+  font-size: clamp(42px, 9vw, 64px);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: var(--gold-glow);
+  overflow-wrap: anywhere;
+}

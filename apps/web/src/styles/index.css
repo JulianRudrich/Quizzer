@@ -1,0 +1,8 @@
+/* Self-hosted fonts (no Google CDN). Each file only pulls the unicode subsets a page needs. */
+@import '@fontsource/fredoka/600.css';
+@import '@fontsource/fredoka/700.css';
+@import '@fontsource/oswald/500.css';
+@import '@fontsource/oswald/700.css';
+@import '@fontsource/alfa-slab-one/400.css';
+@import './tokens.css';
+@import './base.css';

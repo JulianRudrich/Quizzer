@@ -1,0 +1,53 @@
+/* Design tokens, taken 1:1 from the original Dinopardy (legacy lines 28–46) plus a few named extras. */
+:root {
+  --bg: #1a2fa8;
+  --bg-glow: #3a5bf0;
+  --head: #0d1d7a;
+  --tile: #2447d6;
+  --tile-hover: #3a63ff;
+  --used: #14238a;
+  --gold: #ffd25a;
+  --text: #ffffff;
+  --muted: #b9c4ff;
+  --line: #0a1560;
+  --ok: #1fa95b;
+  --bad: #d93b43;
+  --bad-soft: #ff8a8f;
+  --discord: #5865f2;
+
+  --font-body: 'Oswald', 'Arial Narrow', Arial, sans-serif;
+  --font-slab: 'Alfa Slab One', Georgia, serif;
+  --font-logo: 'Fredoka', 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+
+  --gold-gradient: linear-gradient(180deg, #fff6c4 0%, var(--gold) 52%, #ffb627 100%);
+  --gold-glow: drop-shadow(0 2px 0 rgba(6, 14, 80, 0.5))
+    drop-shadow(0 0 14px rgba(255, 210, 90, 0.45));
+  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --shadow-board: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --radius-card: 10px;
+  --focus-ring: 3px solid var(--gold);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #070d3d;
+    --bg-glow: #1a2fa8;
+    --head: #0a1360;
+    --tile: #1632b8;
+    --tile-hover: #2a4cf0;
+    --used: #0b1450;
+    --line: #040827;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #070d3d;
+  --bg-glow: #1a2fa8;
+  --head: #0a1360;
+  --tile: #1632b8;
+  --tile-hover: #2a4cf0;
+  --used: #0b1450;
+  --line: #040827;
+}

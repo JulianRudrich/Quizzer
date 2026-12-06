@@ -1,0 +1,67 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 999px;
+  font: 700 20px var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    filter 0.15s,
+    transform 0.15s,
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.button:hover:not(:disabled, [aria-disabled='true']) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gold {
+  color: var(--head);
+  background: var(--gold);
+}
+
+.discord {
+  color: #fff;
+  background: var(--discord);
+}
+
+.ok {
+  color: #fff;
+  background: var(--ok);
+}
+
+.bad {
+  color: #fff;
+  background: var(--bad);
+}
+
+.ghost {
+  padding: 8px 16px;
+  font: 500 15px var(--font-body);
+  color: var(--text);
+  background: transparent;
+  border: 1.5px solid var(--muted);
+}
+
+.ghost:hover:not(:disabled, [aria-disabled='true']) {
+  filter: none;
+  transform: none;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--text);
+}
+
+.block {
+  width: 100%;
+}

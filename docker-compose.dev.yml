@@ -1,0 +1,26 @@
+# Local development services (the app itself runs on the host via `pnpm dev`).
+#   docker compose -f docker-compose.dev.yml up -d
+name: quizzer-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quizzer
+      POSTGRES_PASSWORD: quizzer
+      POSTGRES_DB: quizzer
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Creates the separate quizzer_test database used by the server integration tests.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U quizzer -d quizzer']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

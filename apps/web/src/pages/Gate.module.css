@@ -1,0 +1,31 @@
+/* Centered gate layout shared by the login, not-found and error pages (legacy lines 141–156). */
+.gate {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 0;
+}
+
+.box {
+  width: min(100%, 420px);
+  text-align: center;
+}
+
+.logo {
+  margin-bottom: 22px;
+}
+
+.lead {
+  margin: 0 0 22px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
