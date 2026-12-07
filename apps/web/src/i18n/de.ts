@@ -53,6 +53,109 @@ export const de = {
     playable: 'Spielbereit',
     notPlayable: 'Noch nicht spielbereit',
     loadFailed: 'Die Quizze konnten nicht geladen werden.',
+    import: 'Altes Dinopardy importieren',
+    importHint: 'Schon ein Quiz im alten Dinopardy gebaut?',
+  },
+  import: {
+    title: 'Altes Dinopardy importieren',
+    lead: 'Hol dein Quiz aus dem alten Dinopardy herüber: Kategorien, Fragen, Antworten, Bilder und MP3s. Danach steht es bei deinen Quizzen, und du kannst es bearbeiten und hosten.',
+    back: '← Übersicht',
+    export: {
+      title: 'Quiz exportieren',
+      steps: [
+        'Öffne das alte Dinopardy in dem Browser, in dem du das Quiz gebaut hast.',
+        'Öffne die Entwicklertools mit F12 (Mac: ⌥ ⌘ I) und wechsle zum Tab „Konsole“.',
+        'Kopiere das Export-Skript, füge es in die Konsole ein und drücke Enter.',
+        'Dein Browser lädt die Datei dinopardy-export.json herunter.',
+      ],
+      pasteHint: {
+        before: 'Chrome und Firefox lassen beim ersten Mal nichts einfügen. Tippe dann ',
+        code: 'allow pasting',
+        after: ' ein, drück Enter und füge das Skript noch einmal ein.',
+      },
+      copy: 'Skript kopieren',
+      copied: 'Kopiert ✓',
+      copyFailed: 'Kopieren ging nicht – markiere das Skript unten und kopiere es selbst.',
+      show: 'Skript ansehen',
+      safe: 'Das Skript liest nur dein Quiz aus und ändert am alten Dinopardy nichts.',
+    },
+    file: {
+      title: 'Datei wählen',
+      drop: 'Zieh die dinopardy-export.json hierher',
+      other: 'Andere Datei',
+      size: (mb: string) => `${mb} MB`,
+      or: 'oder',
+      choose: 'Datei auswählen',
+      reading: 'Datei wird gelesen …',
+      errors: {
+        NOT_AN_EXPORT:
+          'Das ist keine Export-Datei aus dem alten Dinopardy. Nimm die Datei dinopardy-export.json, die das Skript heruntergeladen hat.',
+        EMPTY:
+          'In dieser Datei steht kein Quiz. Führ das Skript in dem Browser aus, in dem du das Quiz gebaut hast.',
+        UNREADABLE: 'Die Datei lässt sich nicht lesen. Lade sie mit dem Skript neu herunter.',
+        TOO_LARGE: 'Die Datei ist zu groß für den Import.',
+      },
+    },
+    preview: {
+      title: 'Prüfen und anlegen',
+      quizTitle: 'Titel des Quiz',
+      defaultTitle: 'Dinopardy',
+      fromFile: (name: string) => `aus ${name}`,
+      stats: {
+        rounds: (n: number) => (n === 1 ? '1 Runde' : `${n} Runden`),
+        questions: (n: number) => (n === 1 ? '1 Frage' : `${n} Fragen`),
+        answers: (n: number) => (n === 1 ? '1 Antwort' : `${n} Antworten`),
+        images: (n: number) => (n === 1 ? '1 Bild' : `${n} Bilder`),
+        clips: (n: number) => (n === 1 ? '1 MP3' : `${n} MP3s`),
+      },
+      round: (name: string, points: string) => `${name} · ${points} Punkte`,
+      cell: {
+        question: 'Frage',
+        empty: 'leer',
+        image: 'Bild',
+        clip: 'MP3',
+      },
+      noText: 'Ohne Text',
+      warningsTitle: 'Nicht alles lässt sich übernehmen',
+      field: (round: number, category: string, points: number) =>
+        `Runde ${round} · ${category} · ${points}`,
+      warnings: {
+        audioMissing:
+          'Die MP3 fehlt in der Datei. Exportiere im Browser, in dem du sie hochgeladen hast.',
+        audioInvalid: 'Die MP3 lässt sich nicht lesen.',
+        audioTooLarge: 'Die MP3 ist größer als 30 MB.',
+        imageInvalid: 'Das Bild lässt sich nicht lesen.',
+        imageTooLarge: 'Das Bild ist größer als 15 MB.',
+        textShortened: 'Frage oder Antwort war länger als 1000 Zeichen und wurde gekürzt.',
+        boardSkipped: (round: number) =>
+          `Board ${round} hat ein unbekanntes Format; auch das alte Dinopardy hat es nicht geladen.`,
+      },
+      afterwards: 'Leere Felder kannst du danach im Editor füllen.',
+      create: 'Quiz anlegen',
+    },
+    upload: {
+      progress: (done: number, total: number) =>
+        `Bilder und MP3s werden hochgeladen … ${done} von ${total}`,
+      progressLabel: 'Fortschritt beim Hochladen',
+      cancel: 'Abbrechen',
+      creating: 'Quiz wird angelegt …',
+      failedTitle: (n: number) =>
+        n === 1
+          ? 'Eine Datei ließ sich nicht hochladen'
+          : `${n} Dateien ließen sich nicht hochladen`,
+      retry: 'Noch einmal versuchen',
+      without: 'Ohne sie anlegen',
+      errors: {
+        MEDIA_TYPE: 'Das Format wird nicht unterstützt.',
+        MEDIA_TOO_LARGE: 'Die Datei ist zu groß.',
+        MEDIA_TOO_LONG: 'Die Datei ist zu lang.',
+        MEDIA_QUOTA: 'Dein Speicherplatz ist voll.',
+        MEDIA_INVALID: 'Die Datei ist beschädigt.',
+        NETWORK: 'Keine Verbindung zum Server.',
+        FAILED: 'Das Hochladen hat nicht geklappt.',
+      },
+      createFailed: 'Das Quiz konnte nicht angelegt werden. Bitte versuch es noch einmal.',
+    },
   },
   editor: {
     back: '← Übersicht',

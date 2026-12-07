@@ -52,10 +52,18 @@ export const quizRoutes: FastifyPluginAsyncZod<QuizRoutesOptions> = async (
 
   app.post(
     '/quizzes',
-    { schema: { body: CreateQuizBody, response: { 201: CreateQuizResponse } } },
+    {
+      schema: { body: CreateQuizBody, response: { 201: CreateQuizResponse } },
+      // A whole document (an import) is larger than other requests.
+      bodyLimit: 4 * 1024 * 1024,
+    },
     async (request, reply) => {
-      const quiz = await quizzes.create(requireUser(request).id, request.body.title);
-      return reply.code(201).send({ quiz });
+      const { title, doc } = request.body;
+      const result = await quizzes.create(requireUser(request).id, title, doc);
+      if (!result.ok) {
+        throw new HttpError(400, 'INVALID_MEDIA', 'The quiz uses files that are not yours');
+      }
+      return reply.code(201).send({ quiz: result.quiz });
     },
   );
 

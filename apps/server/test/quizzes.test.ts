@@ -1,9 +1,18 @@
-import type { CollaboratorsResponse, QuizListResponse, QuizSummary } from '@quizzer/shared';
+import { randomUUID } from 'node:crypto';
+import {
+  type CollaboratorsResponse,
+  createDinopardyTemplate,
+  createRound,
+  defaultQuizSettings,
+  type QuizDoc,
+  type QuizListResponse,
+  type QuizSummary,
+} from '@quizzer/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { App } from '../src/app';
 import type { Database } from '../src/db/client';
-import { quizzes } from '../src/db/schema';
+import { media, quizzes } from '../src/db/schema';
 import {
   createTestApp,
   devLogin,
@@ -133,6 +142,90 @@ describe('quizzes', () => {
       payload: { title: 'x' },
     });
     expect(res.statusCode).toBe(403);
+  });
+});
+
+describe('quizzes from a document (imports)', () => {
+  /** An upload of the user's, processed or not. */
+  async function upload(owner: TestUser, status: 'ready' | 'processing' = 'ready') {
+    const id = randomUUID();
+    await database.db.insert(media).values({
+      id,
+      ownerId: owner.id,
+      kind: 'image',
+      status,
+      sourceMime: 'image/jpeg',
+      sha256: randomUUID(),
+      sizeBytes: 100,
+    });
+    return id;
+  }
+
+  function importedDoc(imageId?: string): QuizDoc {
+    const doc = createDinopardyTemplate();
+    const question = doc.rounds[0]!.categories[0]!.questions[0]!;
+    question.prompt = {
+      text: 'Wer brüllt hier?',
+      ...(imageId ? { image: { mediaId: imageId, reveal: 'none', steps: 4 } } : {}),
+    };
+    question.answer = { text: 'T-Rex' };
+    return doc;
+  }
+
+  it('keep the document as it is, with the creator’s own files', async () => {
+    const doc = importedDoc(await upload(anna));
+    const res = await call(anna, 'POST', '/api/quizzes', { title: 'Altes Dinopardy', doc });
+    expect(res.statusCode).toBe(201);
+    const quiz = res.json<{ quiz: QuizSummary }>().quiz;
+    expect(quiz).toMatchObject({ title: 'Altes Dinopardy', playable: true, access: 'owner' });
+    const [row] = await database.db.select().from(quizzes).where(eq(quizzes.id, quiz.id));
+    expect(row!.doc).toEqual(doc);
+  });
+
+  it('are not playable while a file is still being processed', async () => {
+    const doc = importedDoc(await upload(anna, 'processing'));
+    const res = await call(anna, 'POST', '/api/quizzes', { title: 'Import', doc });
+    expect(res.json<{ quiz: QuizSummary }>().quiz.playable).toBe(false);
+  });
+
+  it('may not use files of others or IDs that are no uploads', async () => {
+    for (const mediaId of [await upload(ben), randomUUID(), 'keine-uuid']) {
+      const res = await call(anna, 'POST', '/api/quizzes', {
+        title: 'Geliehen',
+        doc: importedDoc(mediaId),
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ code: 'INVALID_MEDIA' });
+    }
+    expect(await listAs(anna)).toEqual([]);
+  });
+
+  it('need a valid document', async () => {
+    const doc = importedDoc();
+    // Rows and points no longer match.
+    doc.rounds[0]!.categories[0]!.questions.pop();
+    const res = await call(anna, 'POST', '/api/quizzes', { title: 'Kaputt', doc });
+    expect(res.statusCode).toBe(400);
+    expect(await listAs(anna)).toEqual([]);
+  });
+
+  it('may be larger than other requests', async () => {
+    const rowPoints = [100, 200, 300, 400, 500, 600, 700, 800];
+    const categoryNames = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const doc: QuizDoc = {
+      schemaVersion: 1,
+      settings: defaultQuizSettings(),
+      rounds: [1, 2, 3, 4, 5].map((n) => createRound({ name: `${n}`, rowPoints, categoryNames })),
+    };
+    for (const round of doc.rounds) {
+      for (const question of round.categories.flatMap((category) => category.questions)) {
+        question.prompt.text = 'ä'.repeat(1000);
+        question.answer.text = 'ö'.repeat(1000);
+      }
+    }
+    // 320 questions with 2000 two-byte characters each: about 1.3 MB.
+    const res = await call(anna, 'POST', '/api/quizzes', { title: 'Riesig', doc });
+    expect(res.statusCode).toBe(201);
   });
 });
 

@@ -43,6 +43,12 @@ export function Dashboard({ user }: { user: UserDto }) {
           <Card title={de.quizzes.mine}>
             <CreateQuizForm />
             {list(mine, de.quizzes.empty, true)}
+            <p className={styles.importHint}>
+              {de.quizzes.importHint}{' '}
+              <Link to="/import" className={styles.importLink}>
+                {de.quizzes.import} →
+              </Link>
+            </p>
           </Card>
           <div className={styles.side}>
             <Card title={de.dashboard.join} className={styles.joinCard}>

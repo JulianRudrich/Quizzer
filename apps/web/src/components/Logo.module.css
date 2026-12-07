@@ -6,9 +6,16 @@
   max-width: 100%;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(40px, 8vw, 60px);
   line-height: 1;
   letter-spacing: -0.035em;
+}
+
+/*
+ * The default size, without specificity: a page's own size for its logo wins whatever order the
+ * stylesheets end up in.
+ */
+:where(.logo) {
+  font-size: clamp(40px, 8vw, 60px);
 }
 
 .word {

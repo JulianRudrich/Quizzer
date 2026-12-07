@@ -1,6 +1,7 @@
 import {
   CollaboratorsResponse,
   CreateQuizResponse,
+  type QuizDoc,
   QuizListResponse,
   type QuizSummary,
   UserListResponse,
@@ -20,11 +21,15 @@ export const usersQuery = queryOptions({
   staleTime: 60_000,
 });
 
+/** A new quiz in the classic format, or with the given document (an import). */
+export async function createQuiz(title: string, doc?: QuizDoc): Promise<QuizSummary> {
+  return (await apiPost('/api/quizzes', { title, doc }, CreateQuizResponse)).quiz;
+}
+
 export function useCreateQuiz() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (title: string): Promise<QuizSummary> =>
-      (await apiPost('/api/quizzes', { title }, CreateQuizResponse)).quiz,
+    mutationFn: (title: string) => createQuiz(title),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: quizzesQuery.queryKey }),
   });
 }

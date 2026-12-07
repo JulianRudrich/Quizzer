@@ -41,8 +41,11 @@ export type QuizDetail = z.infer<typeof QuizDetail>;
 export const QuizListResponse = z.object({ quizzes: z.array(QuizSummary) });
 export type QuizListResponse = z.infer<typeof QuizListResponse>;
 
-/** POST /api/quizzes: a new quiz in the classic Dinopardy format. */
-export const CreateQuizBody = z.object({ title: QuizTitle });
+/**
+ * POST /api/quizzes: a new quiz in the classic Dinopardy format, or with the given document (an
+ * import). Such a document may only use the caller's own files (400 INVALID_MEDIA otherwise).
+ */
+export const CreateQuizBody = z.object({ title: QuizTitle, doc: QuizDoc.optional() });
 export type CreateQuizBody = z.infer<typeof CreateQuizBody>;
 
 export const CreateQuizResponse = z.object({ quiz: QuizSummary });

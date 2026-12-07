@@ -45,3 +45,51 @@ export function mockApi(handlers: Record<string, Handler>) {
 
 export const unauthenticated = () =>
   jsonResponse({ ok: false, code: 'UNAUTHENTICATED', message: 'Login required' }, 401);
+
+/** Stands in for XMLHttpRequest (uploads); the tests play the server. */
+export class FakeXhr {
+  static instances: FakeXhr[] = [];
+  method = '';
+  url = '';
+  readonly headers: Record<string, string> = {};
+  body: unknown = null;
+  status = 0;
+  responseText = '';
+  readonly upload: { onprogress: ((event: Partial<ProgressEvent>) => void) | null } = {
+    onprogress: null,
+  };
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+
+  constructor() {
+    FakeXhr.instances.push(this);
+  }
+
+  open(method: string, url: string) {
+    this.method = method;
+    this.url = url;
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value;
+  }
+
+  send(body: unknown) {
+    this.body = body;
+  }
+
+  abort() {
+    this.onabort?.();
+  }
+
+  progress(loaded: number, total: number) {
+    this.upload.onprogress?.({ lengthComputable: true, loaded, total });
+  }
+
+  respond(status: number, body: unknown) {
+    this.status = status;
+    this.responseText = JSON.stringify(body);
+    this.onload?.();
+  }
+}

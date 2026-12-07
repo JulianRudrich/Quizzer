@@ -11,13 +11,20 @@ export function AppHeader({ user }: { user: UserDto }) {
   const logout = useLogout();
   return (
     <header className={styles.header}>
-      <Link to="/" className={styles.brand}>
-        <Logo className={styles.logo} />
-      </Link>
+      <div className={styles.brandArea}>
+        <Link to="/" className={styles.brand}>
+          <Logo className={styles.logo} />
+        </Link>
+      </div>
       <div className={styles.user}>
         <Avatar src={user.avatarUrl} name={user.displayName} />
         <span className={styles.name}>{user.displayName}</span>
-        <Button variant="ghost" onClick={() => logout.mutate()} disabled={logout.isPending}>
+        <Button
+          variant="ghost"
+          className={styles.logout}
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+        >
           {de.header.logout}
         </Button>
       </div>

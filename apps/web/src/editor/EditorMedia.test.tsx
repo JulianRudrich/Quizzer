@@ -2,7 +2,7 @@ import type { MediaDto, QuizClip, QuizImage, QuizOp } from '@quizzer/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SocketModule from '../realtime/socket';
-import { jsonResponse, mockApi, renderRoute } from '../test-utils';
+import { FakeXhr, jsonResponse, mockApi, renderRoute } from '../test-utils';
 import { anna, ben, FakeSocket, joinAck, QUIZ_ID, quizDetail } from './testing';
 
 const sockets = vi.hoisted(() => {
@@ -14,54 +14,6 @@ vi.mock('../realtime/socket', async (importOriginal) => ({
   getSocket: () => sockets.current,
   connectSocket: () => sockets.current,
 }));
-
-/** Stands in for XMLHttpRequest (uploads); the tests play the server. */
-class FakeXhr {
-  static instances: FakeXhr[] = [];
-  method = '';
-  url = '';
-  readonly headers: Record<string, string> = {};
-  body: unknown = null;
-  status = 0;
-  responseText = '';
-  readonly upload: { onprogress: ((event: Partial<ProgressEvent>) => void) | null } = {
-    onprogress: null,
-  };
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  onabort: (() => void) | null = null;
-
-  constructor() {
-    FakeXhr.instances.push(this);
-  }
-
-  open(method: string, url: string) {
-    this.method = method;
-    this.url = url;
-  }
-
-  setRequestHeader(name: string, value: string) {
-    this.headers[name] = value;
-  }
-
-  send(body: unknown) {
-    this.body = body;
-  }
-
-  abort() {
-    this.onabort?.();
-  }
-
-  progress(loaded: number, total: number) {
-    this.upload.onprogress?.({ lengthComputable: true, loaded, total });
-  }
-
-  respond(status: number, body: unknown) {
-    this.status = status;
-    this.responseText = JSON.stringify(body);
-    this.onload?.();
-  }
-}
 
 const FIRST_QUESTION = 'id2';
 const IMAGE_ID = '22222222-2222-4222-8222-222222222222';

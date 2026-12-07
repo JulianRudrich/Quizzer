@@ -1,5 +1,6 @@
 export * from './constants';
 export * from './ids';
+export * from './import/dinopardy';
 export * from './protocol/ack';
 export * from './protocol/commands';
 export * from './protocol/dto';

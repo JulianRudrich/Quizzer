@@ -57,6 +57,7 @@
 
 .side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -123,6 +124,28 @@
   font: 400 16px var(--font-ui);
   letter-spacing: normal;
   text-transform: none;
+}
+
+/* Below the own quizzes: the way over from the old Dinopardy. */
+.importHint {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--bone-faint);
+  border-top: 1px solid var(--line);
+}
+
+.importLink {
+  font-weight: 600;
+  color: var(--amber-200);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.importLink:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 107, 0.5);
 }
 
 /* Quizzes */

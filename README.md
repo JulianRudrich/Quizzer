@@ -22,8 +22,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M5          | Team-Modus im Browser                                                     | ✅     |
 | M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ✅     |
 | M7          | Clips für alle synchron, Bild-Zoom, Lautstärke, Soundeffekte              | ✅     |
-| M8          | Import des alten Dinopardy                                                | ⏳     |
-| M9–M12      | Statistiken, YouTube, Webcams, Härtung                                    | –      |
+| M8          | Import des alten Dinopardy                                                | ✅     |
+| M9          | Leaderboard und Historie                                                  | ⏳     |
+| M10–M12     | YouTube, Bild-Effekte, Präsentationsansicht, Webcams, Härtung             | –      |
 
 ## Ein Abend
 
@@ -41,6 +42,19 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
    jeden Schritt rückgängig machen. Clips startet er für alle zugleich und sieht vorher, wessen
    Browser sie schon geladen hat. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
    über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
+
+## Altes Dinopardy übernehmen
+
+1. Auf der Übersicht unter „Meine Quizze“ **Altes Dinopardy importieren** wählen.
+2. Das Export-Skript kopieren und im alten Dinopardy in die Konsole der Entwicklertools
+   einfügen, und zwar in dem Browser, in dem das Quiz gebaut wurde. Es lädt
+   `dinopardy-export.json` herunter (Kategorien, Fragen, Antworten, Bilder, MP3s), ändert am
+   alten Quiz nichts und schickt nichts weg. Der Quelltext liegt in
+   [`tools/legacy-export/export-snippet.js`](tools/legacy-export/export-snippet.js).
+3. Die Datei auf der Import-Seite wählen oder hineinziehen. Die Vorschau zeigt das Brett und,
+   was sich nicht übernehmen lässt (z. B. eine MP3, die im Browser fehlt).
+4. **Quiz anlegen**: Bilder und MP3s werden hochgeladen, danach öffnet sich der Editor. Sobald
+   die Dateien verarbeitet sind, ist das Quiz spielbereit.
 
 ## Tech-Stack
 
@@ -118,6 +132,7 @@ apps/
 packages/
   shared/    zod-Schemas: Quiz-Modell und Ops, Spielkommandos, REST- und Socket-Protokoll
   engine/    Spielregeln als reine Funktion reduce(state, input, ctx), Projektionen, Undo
+tools/       legacy-export: Export-Skript für das alte Dinopardy
 docker/      Dockerfile, Caddyfile, Backup-Skript, Postgres-Init für die Entwicklung
 docs/        Plan, Regeln des Originals, Architektur, Design, Runbook
 ```
@@ -126,4 +141,5 @@ docs/        Plan, Regeln des Originals, Architektur, Design, Runbook
 
 - Secrets gehören ausschließlich in `.env` (nie committen, siehe `.gitignore`).
 - Die originale Dinopardy-HTML-Datei kommt nicht ins Repository: Sie enthält Klartext-Passwörter
-  und eine offene Firebase-Konfiguration.
+  und eine offene Firebase-Konfiguration. Ist das alte Quiz importiert, sollte das alte
+  Firebase-Projekt gesperrt oder gelöscht werden (offene Datenbank).

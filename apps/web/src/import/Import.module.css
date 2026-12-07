@@ -1,0 +1,579 @@
+.page {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.main {
+  width: 100%;
+  max-width: 940px;
+}
+
+.back {
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font: 800 clamp(30px, 4.4vw, 46px) / 1.05 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--bone);
+}
+
+.lead {
+  max-width: 64ch;
+  margin: 0 0 clamp(24px, 3.4vw, 34px);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--bone-dim);
+}
+
+.error {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--lava-300);
+}
+
+/* Steps: numbered cards, one after the other. */
+.steps {
+  display: grid;
+  gap: 18px;
+}
+
+.step {
+  min-width: 0;
+  padding: clamp(20px, 3.6vw, 30px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+  animation: rise 0.3s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.stepTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  font: 700 21px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--bone);
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font: 800 17px/1 var(--font-display);
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(255, 181, 60, 0.12);
+}
+
+.done .number {
+  color: var(--fern-ink);
+  background: linear-gradient(180deg, var(--fern-200), var(--fern-400));
+  box-shadow: 0 0 0 4px rgba(141, 220, 95, 0.12);
+}
+
+/* 1 · Export */
+.howto {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding-left: 22px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--bone-dim);
+}
+
+.howto li {
+  padding-left: 4px;
+}
+
+.howto li::marker {
+  font-weight: 700;
+  color: var(--amber-300);
+}
+
+.pasteHint {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--bone-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid var(--amber-400);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.pasteHint code {
+  padding: 1px 7px;
+  font: 600 13.5px/1.4 var(--font-mono);
+  color: var(--amber-200);
+  white-space: nowrap;
+  background: rgba(255, 181, 60, 0.1);
+  border-radius: 6px;
+}
+
+.copyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.safe {
+  flex: 1 1 220px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--bone-faint);
+}
+
+.script {
+  margin-top: 16px;
+}
+
+.script summary {
+  width: fit-content;
+  font: 600 14px/1.4 var(--font-ui);
+  color: var(--bone-dim);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.script summary:hover {
+  color: var(--amber-200);
+}
+
+.script summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.code {
+  max-height: 300px;
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  overflow: auto;
+  font: 12.5px/1.55 var(--font-mono);
+  color: var(--bone-dim);
+  background: rgba(2, 10, 8, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  tab-size: 2;
+}
+
+/* 2 · File: a drop zone that is a file button at the same time. */
+.drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: clamp(24px, 4vw, 36px) 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.drop:hover,
+.drop.over {
+  background: rgba(255, 181, 60, 0.06);
+  border-color: var(--amber-400);
+}
+
+.drop:focus-within,
+.other:focus-within {
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
+}
+
+/* The input covers its label: a click anywhere opens the file dialog. */
+.fileInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fileInput:disabled {
+  cursor: default;
+}
+
+.dropIcon {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 4px;
+  fill: none;
+  stroke: var(--amber-300);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dropText {
+  font: 650 17px/1.3 var(--font-display);
+  color: var(--bone);
+}
+
+.or {
+  font-size: 13px;
+  color: var(--bone-faint);
+}
+
+/* Looks like a button; the input above takes the click. */
+.choose {
+  pointer-events: none;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  background: rgba(141, 220, 95, 0.05);
+  border: 1px solid rgba(179, 238, 136, 0.22);
+  border-radius: var(--r-lg);
+}
+
+.check {
+  font-weight: 800;
+  color: var(--fern-300);
+}
+
+.chosenName {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--bone);
+  overflow-wrap: anywhere;
+}
+
+.chosenSize {
+  font-size: 14px;
+  color: var(--bone-faint);
+}
+
+/* "Andere Datei": a small ghost button that is also a drop target. */
+.other {
+  position: relative;
+  margin-left: auto;
+  padding: 6px 14px;
+  font: 600 13.5px/1.3 var(--font-ui);
+  color: var(--bone-dim);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.other:hover,
+.other.over {
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.06);
+  border-color: var(--amber-400);
+}
+
+.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 3 · Preview */
+.titleField {
+  display: grid;
+  gap: 7px;
+  max-width: 460px;
+  margin-bottom: 18px;
+}
+
+.label {
+  font: 600 14px/1.3 var(--font-ui);
+  color: var(--bone-dim);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  font: 600 17px/1.4 var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-md);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input:hover {
+  border-color: var(--field-border-hover);
+}
+
+.input:focus-visible {
+  outline: none;
+  background: var(--field-bg-focus);
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
+}
+
+.input:disabled {
+  opacity: 0.6;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  font: 600 14px/1.3 var(--font-ui);
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.stats .icon {
+  color: var(--amber-300);
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Small boards: each field a little amber tile, empty ones only outlined. */
+.boards {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+/* Positioned, so the hidden cell texts scroll with the table instead of widening the page. */
+.boardWrap {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.board {
+  width: 100%;
+  min-width: 330px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 5px;
+}
+
+.boardCaption {
+  padding: 0 5px 4px;
+  font: 600 12px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.category {
+  height: 46px;
+  padding: 6px 5px;
+  font: 700 13px/1.15 var(--font-display);
+  color: var(--bone);
+  text-align: center;
+  vertical-align: middle;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--r-sm);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.cell {
+  height: 50px;
+  padding: 4px 2px;
+  text-align: center;
+  vertical-align: middle;
+  background: linear-gradient(180deg, rgba(255, 196, 92, 0.12), rgba(255, 181, 60, 0.03));
+  border: 1px solid rgba(255, 207, 107, 0.24);
+  border-radius: var(--r-sm);
+  cursor: default;
+}
+
+.points {
+  display: block;
+  font: 800 15px/1 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--amber-300);
+}
+
+.marks {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  height: 14px;
+  margin-top: 5px;
+  color: var(--amber-100);
+}
+
+.emptyCell {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+}
+
+.emptyCell .points {
+  color: var(--bone-faint);
+  opacity: 0.65;
+}
+
+@media (max-width: 560px) {
+  .category {
+    font-size: 11px;
+  }
+
+  .points {
+    font-size: 13px;
+  }
+
+  .board {
+    border-spacing: 3px;
+  }
+}
+
+.warnings,
+.failures {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+}
+
+.warnings {
+  background: rgba(255, 181, 60, 0.07);
+  border: 1px solid rgba(255, 207, 107, 0.32);
+}
+
+.failures {
+  background: rgba(255, 107, 79, 0.07);
+  border: 1px solid rgba(255, 156, 134, 0.34);
+}
+
+.boxTitle {
+  margin: 0 0 8px;
+  font: 650 15px/1.35 var(--font-ui);
+  color: var(--amber-200);
+}
+
+.failures .boxTitle,
+.failureText {
+  color: var(--lava-200);
+}
+
+.failureText {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--bone-dim);
+}
+
+.failures .list {
+  margin-bottom: 14px;
+}
+
+.where {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.afterwards {
+  font-size: 14px;
+  color: var(--bone-faint);
+}
+
+.progress {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.progressText {
+  margin: 0;
+  font-size: 15px;
+  color: var(--bone-dim);
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.fill {
+  height: 100%;
+  background: var(--amber-gradient);
+  border-radius: inherit;
+  transition: width 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
+  }
+
+  .fill {
+    transition: none;
+  }
+}

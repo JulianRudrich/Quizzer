@@ -253,3 +253,50 @@ und Links im Spiel; Web-Tests für Upload, Prüfung, Clip-Bereich und Spieldialo
 Playwright-Test lädt Bild und Ton hoch, spielt die Frage mit einem zweiten Browser und prüft,
 dass beide Browser den Clip an derselben Stelle spielen und anhalten. `ClipSync` und
 `MediaPool` haben Unit-Tests mit Fake-Timern.
+
+## Import des alten Dinopardy
+
+Ablauf: Export-Skript im alten Dinopardy → Datei auf `/import` → Vorschau → Upload der Dateien →
+Quiz anlegen → Editor.
+
+**Export** (`tools/legacy-export/export-snippet.js`, auf der Import-Seite zum Kopieren): Das
+Skript läuft in der Konsole auf der Origin des alten Dinopardy und liest `quiz-board-data`,
+`quiz-board-images` und den IndexedDB-Store `audio` (Formate in
+[`legacy-rules.md`](legacy-rules.md#gespeicherte-formate-für-den-import)). Die Datenbank
+öffnet es ohne Version und bricht `onupgradeneeded` ab, damit dort keine leere angelegt wird.
+Heraus kommt die Datei `dinopardy-export.json`:
+`{format: 'dinopardy-export', version: 1, exportedAt, data, images, audio: {"b:key": dataURL}}`.
+
+**Abbildung** (`importDinopardy` in `packages/shared/src/import/dinopardy.ts`, rein):
+
+- Boards wie im Original laden: `data.boards`, sonst das ältere Format (nur Board 1), und nur
+  Boards mit genau 6 Kategorien (sonst Hinweis `boardSkipped`). Board 2 entfällt, wenn es leer
+  ist und noch die Standardnamen trägt.
+- Pro Board eine Runde „Runde N“ mit `rowPoints` = Basispunkte × Board-Nummer. Kategorienamen
+  werden auf 40 Zeichen gekürzt, leere heißen „Kategorie N“. Texte über den Grenzen des
+  Schemas werden gekürzt (`textShortened`), ohne Surrogatpaare zu zerreißen.
+- Bilder und MP3s werden zu Assets (gleiche Data-URL gleicher Art nur einmal) und Platzierungen
+  `{questionId, slot, assetId}`. Hinweise pro Feld: MP3 fehlt, Data-URL kaputt oder keine
+  Bild- bzw. Audiodatei, größer als `MEDIA_LIMITS`.
+- Ergebnis `{doc, assets, placements, warnings, stats}` oder `NOT_AN_EXPORT` / `EMPTY`.
+
+**Im Browser** (`apps/web/src/import`): Die Vorschau zeigt Zahlen, ein Mini-Brett je Runde
+und die Hinweise. „Quiz anlegen“ lädt die Assets nacheinander über die normale Upload-API
+(gleiche Prüfung, Verarbeitung, Dedupe und Kontingent wie im Editor), Fortschritt nach Bytes.
+Schlägt etwas fehl, gibt es „Noch einmal versuchen“ (nur die fehlgeschlagenen Dateien) oder
+„Ohne sie anlegen“; „Abbrechen“ stoppt den Upload. `withImportedMedia` setzt die Medien-IDs
+ein (erkennt der Server statt einer MP3 ein Video, wird es ein Video-Clip mit „nur Ton“),
+dann `POST /api/quizzes {title, doc}`.
+
+**Server:** `CreateQuizBody` nimmt optional ein ganzes `doc` (QuizDoc-Schema, Body bis 4 MiB).
+Jede Medien-ID darin muss der anlegenden Person gehören, sonst `400 INVALID_MEDIA` und es
+entsteht nichts: Über einen Import kommen keine fremden Dateien in ein Quiz. `playable` folgt
+den Dateien wie sonst auch. Nicht übernommen werden der Spielstand (`quiz-board-game`), das
+Firebase-Leaderboard und die Passwörter. Dateien eines abgebrochenen Imports bleiben beim
+Hochladenden, bis die Medien-GC (M12) sie aufräumt.
+
+**Tests:** Abbildung mit Fixtures beider Formate, Hinweisen und Dedupe; Server: Anlegen mit
+Dokument, fremde, unbekannte und ungültige Medien-IDs, große Dokumente; Web: Seite und Upload
+mit Fake-XHR. Der Playwright-Test füllt eine Fake-Origin des alten Dinopardy (localStorage mit
+Canvas-JPEG, IndexedDB mit WAV), führt das echte Skript aus, importiert den Download, prüft
+Texte, Bild und Ton im Editor und öffnet die Lobby.

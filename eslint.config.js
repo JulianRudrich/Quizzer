@@ -49,6 +49,12 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
 
+  // The export snippet runs in the browser, in the old Dinopardy.
+  {
+    files: ['tools/legacy-export/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+
   // Browser code.
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],

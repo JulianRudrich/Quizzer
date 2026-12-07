@@ -9,6 +9,9 @@ import { NotFound } from './pages/NotFound';
 // Loaded on demand: most visits only need the dashboard.
 const EditorPage = lazy(async () => ({ default: (await import('./pages/EditorPage')).EditorPage }));
 const PlayPage = lazy(async () => ({ default: (await import('./pages/PlayPage')).PlayPage }));
+const ImportPage = lazy(async () => ({
+  default: (await import('./import/ImportPage')).ImportPage,
+}));
 
 export const routes: RouteObject[] = [
   {
@@ -29,6 +32,14 @@ export const routes: RouteObject[] = [
         element: (
           <Suspense fallback={<main aria-busy="true" />}>
             <PlayPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'import',
+        element: (
+          <Suspense fallback={<main aria-busy="true" />}>
+            <ImportPage />
           </Suspense>
         ),
       },

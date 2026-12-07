@@ -45,6 +45,9 @@ eigenes CSS-Modul daneben.
   Schließen. Ab 960 px Breite steht das Host-Pult rechts neben der Bühne.
 - **Lobby und Finale:** Der Beitrittscode steht als Buchstaben-Kacheln da. Die Siegerehrung
   hat einen Strahlenkranz, Konfetti und Rang-Plaketten in Gold, Silber und Bronze.
+- **Import:** drei Schritte als Karten mit Bernstein-Nummer (erledigt: Farn-Haken), eine
+  gestrichelte Ablagefläche für die Datei, die Vorschau als Mini-Brett (gestrichelt = leeres
+  Feld, Symbole für Bild und MP3). Hinweise stehen in Bernstein, Fehler in Lava.
 - **Bühnenlicht:** kühles Licht von oben und feines Korn (`public/grain.svg`) im Hintergrund.
 
 ## Bausteine
@@ -67,6 +70,10 @@ eigenes CSS-Modul daneben.
   schwächste Ton `--bone-faint` auf den Glaskacheln.
 - **Bewegung** nur mit Zweck (Aufdecken, Ankommen in der Lobby, Buzzer scharf).
   `prefers-reduced-motion` schaltet Animationen ab.
+- **Logo:** Seiten setzen seine Größe selbst; die Vorgabe im Logo steht in `:where()` und hat
+  damit keine Spezifität, egal in welcher Reihenfolge die Stylesheets laden. Im Kopf der Seite
+  richtet sich die Größe nach dem freien Platz (Container-Einheiten): Der Name bricht nie um,
+  auf schmalen Bildschirmen entfällt der Anzeigename neben dem Avatar.
 - **Bildschirme:** Ab 900 × 560 px passt das Spiel ohne Scrollen auf den Bildschirm
   (Klasse `.fit`). Auf Telefonen scrollt das Brett notfalls seitlich, die Podeste stehen in
   Dreierreihen.

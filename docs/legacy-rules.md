@@ -116,7 +116,11 @@ Punkte bleiben pro Account erhalten, auch wenn jemand kurz das Spiel verlässt.
 | `localStorage`            | `quiz-board-game`   | laufender Spielstand (wird nicht importiert)                                                                                                                   |
 
 Dabei ist `key = "${spalte}-${basispunkte}"`, also z. B. `"3-400"` für Spalte 4, dritte Zeile.
-Die Basispunkte sind auch auf Board 2 die einfachen Werte `[200, 300, 400, 500]`.
+Die Basispunkte sind auch auf Board 2 die einfachen Werte `[200, 300, 400, 500]`. Ein Board
+lädt das Original nur, wenn es genau 6 Kategorien hat.
+
+Das Export-Skript (`tools/legacy-export/export-snippet.js`) liest genau diese drei Quellen; wie
+sie ins neue Format kommen, steht in [`architecture.md`](architecture.md#import-des-alten-dinopardy).
 
 ## Bekannte Schwächen des Originals
 

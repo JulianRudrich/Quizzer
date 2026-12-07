@@ -27,6 +27,11 @@ export type BatchResult =
   | { kind: 'duplicate'; version: number }
   | { kind: 'refused'; code: QuizError | 'INVALID_PAYLOAD' };
 
+export type CreateResult =
+  | { ok: true; quiz: QuizSummary }
+  /** The document uses files that are not the creator's. */
+  | { ok: false; code: 'INVALID_MEDIA' };
+
 export type CollaboratorResult =
   | { ok: true; collaborators: UserRef[] }
   | { ok: false; code: QuizError | 'IS_OWNER' | 'USER_NOT_FOUND' };
@@ -104,8 +109,17 @@ export class QuizService {
     );
   }
 
-  async create(userId: string, title: string): Promise<QuizSummary> {
-    const doc = createDinopardyTemplate();
+  /**
+   * A new quiz: the classic template, or the given document (an import). Like edits (see
+   * `withPermittedMedia`), a document may only bring in files of the quiz's author.
+   */
+  async create(
+    userId: string,
+    title: string,
+    doc: QuizDoc = createDinopardyTemplate(),
+  ): Promise<CreateResult> {
+    if (!(await this.ownsAll(userId, docMediaIds(doc))))
+      return { ok: false, code: 'INVALID_MEDIA' };
     const now = this.now();
     const [row] = await this.db
       .insert(quizzes)
@@ -121,7 +135,7 @@ export class QuizService {
       .returning(summaryColumns);
     const [owner] = await this.db.select(userRef).from(users).where(eq(users.id, userId));
     if (!row || !owner) throw new Error('quiz insert returned no row');
-    return toSummary(row, owner, [], userId);
+    return { ok: true, quiz: toSummary(row, owner, [], userId) };
   }
 
   /** The whole quiz for one of its authors, and the last batch applied for their editor. */
@@ -387,6 +401,18 @@ export class QuizService {
       for (const row of rows) allowed.add(row.id);
     }
     return ops.filter((op) => [...opMediaIds(op)].every((id) => allowed.has(id)));
+  }
+
+  /** Whether all these files are the user's own uploads. */
+  private async ownsAll(userId: string, ids: ReadonlySet<string>): Promise<boolean> {
+    if (ids.size === 0) return true;
+    const list = [...ids];
+    if (!list.every(isMediaId)) return false;
+    const rows = await this.db
+      .select({ id: media.id })
+      .from(media)
+      .where(and(inArray(media.id, list), eq(media.ownerId, userId)));
+    return rows.length === list.length;
   }
 
   private async isCollaborator(db: Db | Tx, quizId: string, userId: string): Promise<boolean> {
