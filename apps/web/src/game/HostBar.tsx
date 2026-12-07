@@ -1,10 +1,32 @@
 import { useId, useState } from 'react';
 import { ArmedButton } from '../components/ArmedButton';
 import { Button } from '../components/Button';
+import { cx } from '../lib/cx';
 import { de } from '../i18n/de';
 import { useBusy, useGame, useView } from './context';
 import { roundName, undoText } from './format';
 import styles from './HostBar.module.css';
+
+/** Takes back the last step; its label says which (also in the question dialog). */
+export function UndoButton({ className }: { className?: string }) {
+  const { session } = useGame();
+  const view = useView();
+  const pending = useBusy();
+  if (view.role !== 'host') return null;
+  const t = de.game.host;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={cx(styles.undo, className)}
+      disabled={!view.undo || pending}
+      title={view.undo ? undefined : t.nothingToUndo}
+      onClick={() => void session.undo()}
+    >
+      <span aria-hidden="true">↶</span> {view.undo ? `${t.undo}: ${undoText(view.undo)}` : t.undo}
+    </Button>
+  );
+}
 
 /** The host's controls below the board: undo, rounds, finale and the end of the game. */
 export function HostBar() {
@@ -19,16 +41,7 @@ export function HostBar() {
 
   return (
     <section className={styles.bar} aria-label={t.label}>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={styles.undo}
-        disabled={!view.undo || pending}
-        title={view.undo ? undefined : t.nothingToUndo}
-        onClick={() => void session.undo()}
-      >
-        <span aria-hidden="true">↶</span> {view.undo ? `${t.undo}: ${undoText(view.undo)}` : t.undo}
-      </Button>
+      <UndoButton />
 
       {view.rounds.length > 1 && (
         <div className={styles.rounds} role="group" aria-label={t.round}>

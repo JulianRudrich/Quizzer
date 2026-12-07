@@ -1,10 +1,11 @@
 import type { GameView, ViewQuestion } from '@quizzer/engine';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import { useBusy, useGame, useServerNow, useView } from './context';
 import { formatDelta } from './format';
+import { UndoButton } from './HostBar';
 import styles from './QuestionDialog.module.css';
 
 function contestantName(view: GameView, contestantId: string | null): string {
@@ -54,6 +55,9 @@ function TimerBar({ question }: { question: ViewQuestion }) {
 /** The open question, for everyone; hosts judge and control it from here. */
 export function QuestionDialog() {
   const view = useView();
+  const dialog = useRef<HTMLElement>(null);
+  // Focus moves into the dialog when it opens (the board behind it is inert).
+  useEffect(() => dialog.current?.focus(), []);
   const question = view.question;
   if (!question) return null;
   const answer = question.answer;
@@ -65,10 +69,12 @@ export function QuestionDialog() {
   return (
     <div className={styles.backdrop}>
       <section
+        ref={dialog}
         className={cx(styles.dialog, revealed && styles.revealed)}
         role="dialog"
         aria-modal="true"
         aria-labelledby="question-meta"
+        tabIndex={-1}
       >
         <TimerBar question={question} />
         <p className={styles.meta} id="question-meta">
@@ -221,6 +227,12 @@ function HostControls() {
           </Button>
         )}
       </div>
+      {/* The host bar is behind the dialog: undo is needed here too (a buzz, a judgement). */}
+      {view.undo && (
+        <div className={styles.undo}>
+          <UndoButton />
+        </div>
+      )}
       {question.hostNotes.trim() !== '' && (
         <p className={styles.notes}>
           <span className={styles.hostLabel}>{t.notes}</span>

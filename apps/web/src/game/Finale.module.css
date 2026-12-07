@@ -28,6 +28,10 @@
   animation: pop 0.25s ease-out;
 }
 
+.dialog:focus {
+  outline: none;
+}
+
 .dialog > :not(.confetti) {
   position: relative;
   z-index: 1;

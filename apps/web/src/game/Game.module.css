@@ -132,10 +132,32 @@
   display: none;
 }
 
-.running {
+.running,
+.table {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Large screens (e.g. 1920×1080): header, board and players fill exactly the window, without
+   scrolling, like the original; the board gives way. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .fit {
+    --board-flex: 1 1 0%;
+    --tile-min-height: 0px;
+    --card-width: clamp(110px, 17.5dvh, 200px);
+    height: calc(100dvh - 64px);
+  }
+
+  .fit .header {
+    margin-bottom: 8px;
+  }
+
+  .fit .running,
+  .fit .table {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
 }
 
 /* Problems (unknown code, full game, removed) */

@@ -8,6 +8,7 @@ import { Card } from '../components/Card';
 import { Logo } from '../components/Logo';
 import { useAppName } from '../hooks/useAppName';
 import { de } from '../i18n/de';
+import { cx } from '../lib/cx';
 import { connectSocket, getSocket } from '../realtime/socket';
 import { GameContext, useGame, useGameState, useView } from './context';
 import { Finale, Result } from './Finale';
@@ -42,6 +43,7 @@ function GameScreen() {
   const problem = useGameState((state) => state.problem);
   const connected = useGameState((state) => state.connected);
   const quizTitle = useGameState((state) => state.quizTitle);
+  const running = useGameState((state) => state.view?.status === 'running');
   const appName = useAppName();
   const queryClient = useQueryClient();
 
@@ -53,7 +55,7 @@ function GameScreen() {
   }, [problem, queryClient]);
 
   return (
-    <div className={styles.page}>
+    <div className={cx(styles.page, running && status === 'ready' && styles.fit)}>
       {quizTitle && <title>{`${quizTitle} · ${appName}`}</title>}
       {status === 'closed' && problem ? (
         <ProblemView problem={problem} />
@@ -85,9 +87,12 @@ function Stage() {
     case 'running':
       return (
         <main className={styles.running}>
-          <GameBoard />
-          {view.role === 'host' && <HostBar />}
-          <PlayerRow />
+          {/* Behind an open dialog nothing can be reached, like behind a native modal. */}
+          <div className={styles.table} inert={view.question !== null || view.finale !== null}>
+            <GameBoard />
+            {view.role === 'host' && <HostBar />}
+            <PlayerRow />
+          </div>
           {view.question && <QuestionDialog />}
           {view.finale && !view.question && <Finale />}
         </main>

@@ -1,24 +1,5 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-
-function uniqueName(prefix: string) {
-  return `${prefix} ${Math.random().toString(36).slice(2, 7)}`;
-}
-
-async function devLogin(page: Page, name: string) {
-  await page.goto('/');
-  await page.getByLabel('Name').fill(name);
-  await page.getByRole('button', { name: 'Als Testnutzer anmelden' }).click();
-  await expect(page.getByRole('heading', { name: `Hallo, ${name}!` })).toBeVisible();
-}
-
-/** A person in their own browser, logged in. */
-async function person(browser: Browser, prefix: string) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const name = uniqueName(prefix);
-  await devLogin(page, name);
-  return { context, page, name };
-}
+import { expect, test } from '@playwright/test';
+import { person, uniqueName } from './helpers';
 
 test('two authors edit the same quiz at the same time', async ({ browser }) => {
   const anna = await person(browser, 'Anna');

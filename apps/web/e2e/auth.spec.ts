@@ -1,15 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
-function uniqueName(prefix: string) {
-  return `${prefix} ${Math.random().toString(36).slice(2, 7)}`;
-}
-
-async function devLogin(page: Page, name: string) {
-  await page.goto('/');
-  await page.getByLabel('Name').fill(name);
-  await page.getByRole('button', { name: 'Als Testnutzer anmelden' }).click();
-  await expect(page.getByRole('heading', { name: `Hallo, ${name}!` })).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { devLogin, uniqueName } from './helpers';
 
 test('dev login survives a reload and logout ends the session', async ({ page }) => {
   const name = uniqueName('Anna');

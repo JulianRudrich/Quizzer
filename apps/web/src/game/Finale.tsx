@@ -1,5 +1,5 @@
 import type { Standing } from '@quizzer/engine';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArmedButton } from '../components/ArmedButton';
 import { Button, buttonClass } from '../components/Button';
@@ -100,16 +100,20 @@ export function Finale() {
   const pending = useBusy();
   // Players can put it away for themselves; the host's "back to the board" hides it for all.
   const [dismissed, setDismissed] = useState(false);
+  const dialog = useRef<HTMLElement>(null);
+  useEffect(() => dialog.current?.focus(), []);
   if (!view.finale || dismissed) return null;
   const t = de.game.finale;
 
   return (
     <div className={styles.backdrop}>
       <section
+        ref={dialog}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="finale-title"
+        tabIndex={-1}
       >
         <Confetti />
         <Podium standings={view.finale.standings} titleId="finale-title" />

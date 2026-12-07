@@ -24,6 +24,10 @@
   animation: pop 0.2s ease-out;
 }
 
+.dialog:focus {
+  outline: none;
+}
+
 @keyframes pop {
   from {
     opacity: 0;
@@ -242,4 +246,10 @@
 .close:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.undo {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
 }

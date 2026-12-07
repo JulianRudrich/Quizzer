@@ -110,3 +110,63 @@ Medien-IDs werden über einen übergebenen `mediaUrl`-Resolver zu (signierten) U
 - Property-Tests mit fast-check über zufällige Spielverläufe: Invarianten
   (`src/testing/checks.ts`) und ein Geheimhaltungstest, bei dem jeder Text der Testquizze ein
   Token trägt, das in keiner Spieler-Sicht zu früh auftauchen darf.
+- `@quizzer/engine/testing` stellt Szenario und Testquizze auch den Tests von Server und Web
+  bereit (dort erzeugt die echte Engine die Sichten, die ein Test „vom Server“ schickt).
+
+## Live-Spiele (`apps/server/src/realtime`, `apps/web/src/game`)
+
+**Spiel anlegen:** `POST /api/games {quizId}` dürfen nur Autoren, und nur für spielbereite
+Quizze. Pro Quiz gibt es höchstens ein offenes Spiel (Lobby oder laufend); ein zweiter Aufruf
+liefert das bestehende. Der Beitrittscode hat sechs Zeichen ohne verwechselbare (kein I, O, 0,
+
+1. und ist unter den offenen Spielen eindeutig. Beim Anlegen und noch einmal beim Start
+   übernimmt der Server das Quiz als Schnappschuss (`games.quiz_snapshot`); spätere Änderungen im
+   Editor betreffen das laufende Spiel nicht.
+
+**Spielraum** (`GameRoom`, ein Objekt pro offenem Spiel, im Speicher, autoritativ):
+
+- Alle Eingaben (Kommandos, Undo, Beitritt, Verbindungsabbruch, Fristen) laufen nacheinander
+  durch eine Warteschlange. Beim Buzzern zählt also die Ankunft am Server.
+- Nach jeder Änderung bekommt jeder Client seine komplette Sicht für seine Rolle
+  (`game:state {rev, view}`, siehe Projektionen), Effekte für Animationen gehen als `game:fx`.
+  Es gibt genau einen Timer, gestellt auf `nextDeadline()`.
+- **Rollen:** Autoren des Quiz und wer die Lobby geöffnet hat sind Hosts (auch mehrere
+  gleichzeitig), alle anderen Spieler. Ist das Spiel voll, wurde jemand entfernt oder ist es
+  schon zu Ende, bleibt das Zuschauen.
+- **Veraltete Befehle:** Host-Kommandos tragen die Revision der Sicht, auf die der Host
+  geklickt hat. Passt sie nicht mehr, antwortet der Server `STALE_REV`, und der Host sieht
+  „Gerade hat sich etwas geändert …“. Ein Buzz trägt die ID seines Buzzer-Fensters.
+- **Persistenz:** Der Zustand wird gedrosselt gespeichert (höchstens einmal pro Sekunde),
+  sofort bei Meilensteinen (Start, beendete Frage, Rundenwechsel, Spielende) und beim
+  Herunterfahren für alle Räume. Nach einem Neustart lädt der erste Beitritt den Raum
+  (`restoreGame`, frische Gnadenfrist für alle); nur der Undo-Stapel ist dann leer.
+- **Spielende:** `endGame {record}` beendet als `finished` (gewertet oder nicht) bzw. als
+  `aborted`, wenn noch keine Frage gespielt war, und schreibt `game_players` (Endstand, Rang,
+  Sieger). Offene Spiele ohne Änderung seit 24 Stunden beendet der stündliche Aufräumjob;
+  gewertet werden sie nur, wenn die Siegerehrung erreicht war.
+
+**Protokoll** (Socket.IO; Antworten als `{ok: true, data}` oder `{ok: false, code}`):
+
+| Richtung | Ereignis                               | Bedeutung                                         |
+| -------- | -------------------------------------- | ------------------------------------------------- |
+| C → S    | `game:join {code, as?}`                | Beitreten; Antwort `{gameId, role, rev, view, …}` |
+| C → S    | `game:cmd {gameId, rev?, cmd}`         | Kommando (Hosts mit `rev`); Antwort `{rev}`       |
+| C → S    | `game:undo {gameId, rev}`              | Letzten Schritt zurücknehmen (Hosts)              |
+| C → S    | `game:leave {gameId}`                  | Spielseite verlassen                              |
+| C → S    | `clock:ping {t0}`                      | Uhrabgleich; Antwort `{t0, ts}`                   |
+| S → C    | `game:state`, `game:fx`, `game:kicked` | Neue Sicht, Effekte, vom Host entfernt            |
+
+**Im Browser** kapselt `GameSession` (`apps/web/src/game/session.ts`) das Gespräch: Sie tritt
+bei, nach jedem Reconnect erneut (die Antwort auf einen Beitritt über eine alte Verbindung
+verfällt), hält die neueste Sicht in einem Zustand-Store und sendet Kommandos. Solange
+Kommandos unterwegs sind oder die Verbindung fehlt, sind die Knöpfe gesperrt. `ServerClock`
+schätzt die Serverzeit aus der Ping-Probe mit der kürzesten Laufzeit
+(`offset = ts − (t0 + rtt / 2)`), damit Countdowns auf allen Bildschirmen gleichzeitig enden.
+Offene Dialoge (Frage, Siegerehrung) machen den Rest der Seite `inert`; die Undo-Taste gibt es
+deshalb auch im Fragedialog.
+
+**Tests:** Server-Tests mit mehreren echten Socket-Clients und manuell gestellter Uhr
+(Buzz-Rennen, Reconnect, Entfernen, Neustart, Fristen), Web-Tests mit einem Fake-Socket und
+Sichten aus der echten Engine, dazu ein Playwright-Test mit Host und zwei Spielern in
+getrennten Browsern: Quiz schreiben, Lobby, Falsch, Buzzer, Rückgängig, Aufdecken, Richtig,
+Siegerehrung, Spielende.

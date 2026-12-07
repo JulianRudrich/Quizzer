@@ -1,18 +1,26 @@
 /* The board of the original Dinopardy (legacy lines 236–258) */
 .scroller {
+  flex: var(--board-flex, 0 0 auto);
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  min-height: 0;
   overflow-x: auto;
-  padding: 4px;
+  /* The shadow sits here: on the board, the scrolling box would cut it off. */
+  border-radius: 10px;
+  box-shadow: var(--shadow-board);
 }
 
 .board {
+  flex: var(--board-flex, 0 0 auto);
   min-width: 640px;
+  /* Shrinks with the window (a grid would not go below its content otherwise). */
+  min-height: 0;
   display: grid;
   gap: 8px;
   padding: 8px;
   background: var(--line);
   border-radius: 10px;
-  box-shadow: var(--shadow-board);
 }
 
 .category {
@@ -27,14 +35,15 @@
   line-height: 1.15;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  overflow-wrap: break-word;
   background: var(--head);
   border-radius: 4px;
 }
 
 .tile {
   appearance: none;
-  min-height: clamp(60px, 9vw, 112px);
+  min-height: var(--tile-min-height, clamp(60px, 9vw, 112px));
   padding: 0;
   font-family: var(--font-slab);
   font-size: clamp(22px, 3.4vw, 46px);

@@ -5,20 +5,34 @@ Jeopardy-artige Quizze, und an jedem Abend hostet ein anderer sein Quiz live im
 Voice-Channel. Gespielt wird im Browser mit Buzzer, Timer, Medien, Teams und Leaderboard.
 
 Der vollständige Plan steht in [`docs/plan.md`](docs/plan.md), die Regeln des ursprünglichen
-Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), der Aufbau von Quiz-Modell und
-Spiel-Engine sowie das gemeinsame Bearbeiten in [`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem
-VPS in [`docs/runbook.md`](docs/runbook.md).
+Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), der Aufbau von Quiz-Modell,
+Spiel-Engine, gemeinsamem Bearbeiten und Live-Spielen in
+[`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem VPS in
+[`docs/runbook.md`](docs/runbook.md).
 
 ## Stand
 
-| Meilenstein | Inhalt                                                                            | Status |
-| ----------- | --------------------------------------------------------------------------------- | ------ |
-| M0          | Fundament: Monorepo, TypeScript, Lint, Tests, CI, Server- und Web-Skelett         | ✅     |
-| M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                        | ✅     |
-| M2          | Spiel-Engine (Einzel + Team)                                                      | ✅     |
-| M3          | Quiz-Editor mit Co-Autoren                                                        | ✅     |
-| M4          | Live-Spiel (erster echter Abend)                                                  | ⏳     |
-| M5–M12      | Teams-UI, Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung | –      |
+| Meilenstein | Inhalt                                                                    | Status |
+| ----------- | ------------------------------------------------------------------------- | ------ |
+| M0          | Fundament: Monorepo, TypeScript, Lint, Tests, CI, Server- und Web-Skelett | ✅     |
+| M1          | Discord-Login mit Server-Prüfung, Sessions, Deploy-Skelett                | ✅     |
+| M2          | Spiel-Engine (Einzel + Team)                                              | ✅     |
+| M3          | Quiz-Editor mit Co-Autoren                                                | ✅     |
+| M4          | Live-Spiel: Lobby, Brett, Buzzer, Host-Steuerung, Siegerehrung            | ✅     |
+| M5          | Team-Modus im Browser                                                     | ⏳     |
+| M6–M12      | Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung   | –      |
+
+## Ein Abend
+
+1. Quiz anlegen und im Editor füllen (allein oder mit Co-Autoren). Sobald eine Frage Inhalt
+   hat, ist es **spielbereit**.
+2. Auf der Übersicht **Lobby öffnen**: Es gibt einen Code wie `K7QM2X` und den Link
+   `/play/K7QM2X` zum Teilen im Discord.
+3. Die anderen treten per Code, Link oder über „Offene Spiele“ bei (bis zur Höchstzahl des
+   Quiz, danach als Zuschauer). Autoren des Quiz sind Hosts, nicht Spieler.
+4. Der Host startet, öffnet Felder, bewertet mit ✓/✗, gibt den Buzzer frei, deckt auf und kann
+   jeden Schritt rückgängig machen. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
+   über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
 
 ## Tech-Stack
 
@@ -90,10 +104,10 @@ Die Server-Tests laufen gegen eine echte Datenbank (`quizzer_test`, Adresse übe
 
 ```
 apps/
-  server/    Fastify-API, Socket.IO, später Auth, Quizze, Medien, Spiele
-  web/       React-SPA im Dinopardy-Look, Playwright-Tests unter e2e/
+  server/    Fastify-API: Auth, Quizze, Live-Editor und Live-Spiele über Socket.IO, später Medien
+  web/       React-SPA im Dinopardy-Look (Editor, Spiel), Playwright-Tests unter e2e/
 packages/
-  shared/    zod-Schemas: Quiz-Modell, Spielkommandos, REST-Protokoll, später Ops und Import
+  shared/    zod-Schemas: Quiz-Modell und Ops, Spielkommandos, REST- und Socket-Protokoll
   engine/    Spielregeln als reine Funktion reduce(state, input, ctx), Projektionen, Undo
 docker/      Dockerfile, Caddyfile, Backup-Skript, Postgres-Init für die Entwicklung
 docs/        Plan, Regeln des Originals, Runbook

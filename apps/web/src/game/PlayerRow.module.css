@@ -16,10 +16,22 @@
 
 .card {
   position: relative;
-  flex: 0 1 190px;
-  min-width: 130px;
+  flex: 0 1 var(--card-width, 190px);
+  min-width: 110px;
   text-align: center;
   transition: transform 0.25s;
+}
+
+/* Phones: three cards per row. */
+@media (max-width: 600px) {
+  .row {
+    gap: 10px;
+  }
+
+  .card {
+    flex-basis: calc((100% - 20px) / 3);
+    min-width: 0;
+  }
 }
 
 .card.active {
@@ -35,7 +47,6 @@
   justify-content: center;
   gap: 6px;
   padding: 8px;
-  overflow: hidden;
   background: var(--head);
   border: 3px solid var(--accent);
   border-radius: 12px;

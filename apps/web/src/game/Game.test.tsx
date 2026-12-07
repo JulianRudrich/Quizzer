@@ -190,7 +190,7 @@ describe('game page', () => {
     expect(within(dialog).getByText('Antwort – sehen nur die Hosts')).toBeTruthy();
     expect(within(dialog).getByText('«A:r0c0q0»')).toBeTruthy();
     expect(within(dialog).getByText('«N:r0c0q0»')).toBeTruthy();
-    expect(button(/^Rückgängig: Feld «C:r0c0» für 100/)).toBeTruthy();
+    expect(button(/^Rückgängig: Feld «C:r0c0» für 100/, dialog)).toBeTruthy();
 
     fireEvent.click(button('Falsch', dialog));
     await expectCommand(
@@ -202,7 +202,7 @@ describe('game page', () => {
     expect(button('Richtig', dialog)).toHaveProperty('disabled', true);
     expect(button('Buzzer überspringen', dialog)).toBeTruthy();
 
-    fireEvent.click(button(/^Rückgängig: anna falsch \(−50\)$/));
+    fireEvent.click(button(/^Rückgängig: anna falsch \(−50\)$/, dialog));
     const undo = await nextRequest('game:undo');
     expect(undo.payload).toEqual({ gameId: GAME_ID, rev });
     await server(() => undo.resolve({ ok: true, data: { rev: rev + 1 } }));
