@@ -19,6 +19,7 @@ import type {
   GameState,
   GameStatus,
   MediaInfo,
+  MediaSlot,
   OpenQuestion,
   Playback,
   Presence,
@@ -128,6 +129,8 @@ export interface ViewQuestion {
   answerTimer: AnswerTimer | null;
   buzzWindow: BuzzWindow | null;
   revealed: boolean;
+  /** When the question was opened; players name it when they report loaded clips. */
+  openedAt: number;
   prompt: ViewSide;
   /** null for players until the host reveals the answer. */
   answer: ViewSide | null;
@@ -137,6 +140,8 @@ export interface HostQuestion extends ViewQuestion {
   questionId: string;
   answer: ViewSide;
   hostNotes: string;
+  /** Players whose browsers have loaded the clip of each slot. */
+  ready: Record<MediaSlot, string[]>;
 }
 
 export interface ViewResult {
@@ -273,6 +278,7 @@ function projectQuestion(
     answerTimer: question.answerTimer ? { ...question.answerTimer } : null,
     buzzWindow: question.buzzWindow ? { ...question.buzzWindow } : null,
     revealed: question.revealed,
+    openedAt: question.openedAt,
     prompt: projectSide(
       quizQuestion?.prompt ?? emptySide,
       question.imageStep,
@@ -348,6 +354,15 @@ function projectBase(state: GameState, ctx: ProjectionContext): ViewBase {
   };
 }
 
+function readyPlayers(state: GameState, question: OpenQuestion, slot: MediaSlot): string[] {
+  return activePlayers(state)
+    .filter(
+      (player) =>
+        player.mediaReady?.openedAt === question.openedAt && player.mediaReady.slots.includes(slot),
+    )
+    .map((player) => player.id);
+}
+
 /** View for a player (`viewerId` is their user ID) or a spectator (`viewerId` null). */
 export function projectForPlayer(
   state: GameState,
@@ -397,6 +412,10 @@ export function projectForHost(
       questionId: question.questionId,
       answer: view.answer ?? { text: '', image: null, clip: null, playback: null },
       hostNotes: quizQuestion?.hostNotes ?? '',
+      ready: {
+        prompt: readyPlayers(state, question, 'prompt'),
+        answer: readyPlayers(state, question, 'answer'),
+      },
     };
   }
   return {

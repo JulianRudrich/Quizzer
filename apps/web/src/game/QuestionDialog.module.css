@@ -100,6 +100,11 @@
     color 0.3s;
 }
 
+/* With a picture or a clip the question text makes some room. */
+.dialog:has(.stage img, .stage [data-clip]) .prompt {
+  font-size: clamp(24px, 3.4vw, 42px);
+}
+
 /* After the reveal the question steps back and the answer takes the stage. */
 .revealed .prompt {
   margin-bottom: 14px;
@@ -124,13 +129,30 @@
   --media-height: min(32dvh, 320px);
 }
 
+/* Stacked, a clip console below the picture leaves the picture less room. */
+@media (max-width: 959.98px) {
+  .host .stage:has([data-clip]) {
+    --media-height: min(24dvh, 280px);
+  }
+}
+
+/* Once the buzzer appears, pictures make room for it at once: no target that moves while
+   players reach for it. */
+.dialog:has(.socket) .stage {
+  --media-height: min(22dvh, 220px);
+}
+
+.dialog:has(.socket) .stage img {
+  transition: none;
+}
+
 .paired {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
     'answer answer'
     'prompt reveal';
   column-gap: clamp(14px, 2.4vw, 24px);
-  align-items: center;
+  align-items: start;
 }
 
 .paired .answer {
@@ -169,6 +191,25 @@
     opacity: 0;
     transform: translateY(12px) scale(0.94);
   }
+}
+
+/* The browser held a clip back: one click brings the sound. */
+.soundBlocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin: -6px auto 20px;
+  padding: 8px 8px 8px 18px;
+  font: 600 15px/1.35 var(--font-ui);
+  color: var(--amber-100);
+  background: rgba(255, 181, 60, 0.1);
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(255, 196, 92, 0.45);
+  animation: rise 0.25s ease-out;
 }
 
 .hostAnswer,
@@ -313,7 +354,7 @@
 .buzzer {
   display: grid;
   place-items: center;
-  width: clamp(150px, 42vw, 216px);
+  width: clamp(140px, min(42vw, 23dvh), 216px);
   aspect-ratio: 1;
   padding: 0;
   font: 800 clamp(22px, 5.4vw, 31px) / 1 var(--font-display);
@@ -378,7 +419,7 @@
   color: var(--bone-faint);
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-height: 760px) {
   .spaceHint {
     display: block;
   }
@@ -422,6 +463,14 @@
   display: none;
 }
 
+/* Sound in the top left corner, opposite the host's close button. */
+.sound {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+}
+
 .close {
   position: absolute;
   top: 16px;
@@ -459,4 +508,60 @@
   display: flex;
   justify-content: center;
   margin-top: 14px;
+}
+
+/* The label names the step ("Anna falsch (−200)"): in a narrow desk it wraps. */
+.undo .undoButton {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+/* Wide screens: the host's desk stands next to the stage, so that nothing needs scrolling. */
+@media (min-width: 960px) {
+  .host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 28%, 340px);
+    align-items: center;
+    column-gap: clamp(26px, 3vw, 40px);
+    width: min(96vw, 1280px);
+  }
+
+  .host .show {
+    min-width: 0;
+  }
+
+  .host .stage {
+    --media-height: min(46dvh, 460px);
+  }
+
+  .host.revealed .stage {
+    --media-height: min(36dvh, 360px);
+  }
+
+  .desk {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px 0 0 clamp(26px, 3vw, 40px);
+    border-left: 1px solid var(--line);
+  }
+
+  .desk .hostAnswer {
+    margin: 0 0 22px;
+  }
+
+  .desk .actions {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .desk .actions .judge {
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    padding-inline: 12px;
+    font-size: clamp(18px, 1.6vw, 22px);
+  }
 }

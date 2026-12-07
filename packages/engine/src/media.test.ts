@@ -107,6 +107,63 @@ describe('synchronized playback', () => {
   });
 });
 
+describe('clip readiness', () => {
+  type Ready = { slot: 'prompt' | 'answer'; ready?: boolean; openedAt?: number };
+  const report = (s: ReturnType<typeof mediaGame>, playerId: string, options: Ready) =>
+    s.player(playerId, {
+      type: 'mediaReady',
+      openedAt: options.openedAt ?? s.question.openedAt,
+      slot: options.slot,
+      ready: options.ready ?? true,
+    });
+
+  it('shows hosts which players have loaded the clips', () => {
+    const s = mediaGame().open('r0c0q0');
+    expect(s.playerView('anna').question?.openedAt).toBe(s.question.openedAt);
+    expect(s.hostView().question?.ready).toEqual({ prompt: [], answer: [] });
+    report(s, 'anna', { slot: 'prompt' });
+    report(s, 'ben', { slot: 'prompt' });
+    expect(s.hostView().question?.ready.prompt).toEqual(['anna', 'ben']);
+    // The same report again changes nothing.
+    report(s, 'ben', { slot: 'prompt' });
+    expect(s.lastResult).toMatchObject({ ok: true, changed: false });
+    report(s, 'ben', { slot: 'prompt', ready: false });
+    expect(s.hostView().question?.ready.prompt).toEqual(['anna']);
+
+    // The answer's clip only exists for the players after the reveal.
+    s.fails('INVALID_PHASE', () => report(s, 'anna', { slot: 'answer' }));
+    report(s.reveal(), 'anna', { slot: 'answer' });
+    expect(s.hostView().question?.ready).toEqual({ prompt: ['anna'], answer: ['anna'] });
+  });
+
+  it('counts reports only for the opening they name, until the player disconnects', () => {
+    const s = mediaGame().open('r0c0q0');
+    const first = s.question.openedAt;
+    report(s, 'anna', { slot: 'prompt' });
+    // Closed without a wrong answer and opened again: a new opening.
+    s.close();
+    s.now += 1000;
+    s.open('r0c0q0');
+    expect(s.hostView().question?.ready.prompt).toEqual([]);
+    s.fails('STALE', () => report(s, 'anna', { slot: 'prompt', openedAt: first }));
+    report(s, 'anna', { slot: 'prompt' });
+    // Undo keeps reports: they describe the browsers, not the course of the game.
+    s.wrong().undo();
+    expect(s.hostView().question?.ready.prompt).toEqual(['anna']);
+    s.disconnect('anna');
+    expect(s.hostView().question?.ready.prompt).toEqual([]);
+  });
+
+  it('refuses reports without an open question and from non-players', () => {
+    const s = mediaGame();
+    s.fails('INVALID_PHASE', () =>
+      s.player('anna', { type: 'mediaReady', openedAt: 0, slot: 'prompt', ready: true }),
+    );
+    s.open('r0c0q0');
+    s.fails('FORBIDDEN', () => report(s, 'zoe', { slot: 'prompt' }));
+  });
+});
+
 describe('step-by-step image reveal', () => {
   it('moves through the steps and shows the full image on reveal', () => {
     const s = mediaGame().open('r0c0q0');

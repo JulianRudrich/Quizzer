@@ -31,6 +31,8 @@ export interface GameState {
   notice: GameNotice | null;
   /** Commands waiting for their answer. */
   pending: number;
+  /** Successful joins so far; grows with every rejoin after a reconnect. */
+  joins: number;
 }
 
 export interface GameSessionOptions {
@@ -86,6 +88,7 @@ export class GameSession {
       view: null,
       notice: null,
       pending: 0,
+      joins: 0,
     }));
   }
 
@@ -139,6 +142,16 @@ export class GameSession {
     // Hosts act on what they see: an older revision is refused (STALE_REV).
     const payload = role === 'host' ? { gameId, rev, cmd } : { gameId, cmd };
     return this.call(() => request(this.socket, 'game:cmd', payload));
+  }
+
+  /**
+   * Sends a report that needs no answer and blocks nothing (e.g. a loaded clip): unlike
+   * `send`, buttons stay usable and a refusal shows no notice.
+   */
+  report(cmd: PlayerCommand): void {
+    const { gameId } = this.store.getState();
+    if (!gameId || !this.joined || !this.socket.connected) return;
+    void request(this.socket, 'game:cmd', { gameId, cmd }).catch(() => undefined);
   }
 
   /** Takes back the last step (hosts). */
@@ -205,7 +218,7 @@ export class GameSession {
       const { gameId, quizTitle, role, rev, view } = ack.data;
       this.joined = true;
       // Always take the answer's revision: after a server restart it can be lower than ours.
-      this.store.setState({
+      this.store.setState((state) => ({
         status: 'ready',
         problem: null,
         gameId,
@@ -213,7 +226,8 @@ export class GameSession {
         role,
         rev,
         view: view as GameView,
-      });
+        joins: state.joins + 1,
+      }));
     } catch {
       if (connection !== this.connection) again = true;
       else this.retryJoin();

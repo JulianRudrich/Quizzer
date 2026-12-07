@@ -4,6 +4,24 @@ import { person, uniqueName } from './helpers';
 
 const question = (page: Page) => page.getByRole('dialog', { name: 'Geschichte für 200' });
 
+/** Position and state of the page's clip in the question. */
+async function clipPosition(page: Page) {
+  return question(page)
+    .locator('video[src]')
+    .evaluate((element: HTMLVideoElement) => ({
+      time: element.currentTime,
+      paused: element.paused,
+      at: Date.now(),
+    }));
+}
+
+/** How far apart the two pages' clips are, in seconds (measured at the same moment). */
+async function clipDistance(a: Page, b: Page) {
+  const [first, second] = await Promise.all([clipPosition(a), clipPosition(b)]);
+  const drift = first.paused ? 0 : (second.at - first.at) / 1000;
+  return Math.abs(first.time + drift - second.time);
+}
+
 /** The image is shown and has loaded (it is not a broken link). */
 async function expectLoaded(image: Locator) {
   await expect(image).toBeVisible();
@@ -12,7 +30,9 @@ async function expectLoaded(image: Locator) {
     .toBeGreaterThan(0);
 }
 
-test('an author adds an image and a sound, and the game shows them', async ({ browser }) => {
+test('an author adds an image and a sound, and the game plays them for everyone', async ({
+  browser,
+}) => {
   test.slow();
   const host = await person(browser, 'Hanna');
   const anna = await person(browser, 'Anna');
@@ -38,8 +58,8 @@ test('an author adds an image and a sound, and the game shows them', async ({ br
     const answerMedia = host.page.getByRole('group', { name: 'Medien – Antwort' });
     await answerMedia
       .getByLabel('+ Audio oder Video')
-      .setInputFiles({ name: 'bruellen.wav', mimeType: 'audio/wav', buffer: wav(2) });
-    await expect(answerMedia.getByText(/^bruellen\.wav · 0:02(,\d)?$/)).toBeVisible();
+      .setInputFiles({ name: 'bruellen.wav', mimeType: 'audio/wav', buffer: wav(6) });
+    await expect(answerMedia.getByText(/^bruellen\.wav · 0:06(,\d)?$/)).toBeVisible();
     await expect(answerMedia.locator('audio')).toBeAttached({ timeout: 20_000 });
     await expect(answerMedia.getByRole('status')).toHaveCount(0);
 
@@ -72,16 +92,35 @@ test('an author adds an image and a sound, and the game shows them', async ({ br
     }
     await expect(question(anna.page)).not.toContainText('Ein T-Rex');
     await expect(question(anna.page).getByText('Audio-Clip')).toHaveCount(0);
-    await expect(anna.page.locator('audio, video')).toHaveCount(0);
+    await expect(anna.page.locator('video[src]')).toHaveCount(0);
 
-    // After the reveal the host has a player for the sound, and the players are told about it.
+    // After the reveal everyone's browser loads the sound; the host sees when all are ready.
     await host.page.getByRole('button', { name: 'Antwort zeigen' }).click();
     await expect(question(anna.page).getByLabel('Antwort')).toHaveText('Ein T-Rex');
-    await expect(
-      question(anna.page).getByText('Zu dieser Frage gehört ein Clip, den der Host abspielt.'),
-    ).toBeVisible();
-    const sound = question(host.page).getByLabel('Audio-Clip');
-    await expect(sound).toBeAttached();
+    await expect(question(anna.page).getByText('Bereit', { exact: true })).toBeVisible();
+    await expect(question(host.page).getByText('Alle bereit', { exact: true })).toBeVisible();
+
+    // The host plays it: both browsers play the same moment of the clip.
+    await host.page.getByRole('button', { name: 'Abspielen' }).click();
+    for (const page of [host.page, anna.page]) {
+      await expect(question(page).getByText('Läuft', { exact: true })).toBeVisible();
+      await expect
+        .poll(async () => {
+          const { time, paused } = await clipPosition(page);
+          return !paused && time > 0.7;
+        })
+        .toBe(true);
+    }
+    await expect.poll(() => clipDistance(host.page, anna.page)).toBeLessThan(0.4);
+
+    // Paused, both stand at the same position.
+    await host.page.getByRole('button', { name: 'Pause' }).click();
+    for (const page of [host.page, anna.page]) {
+      await expect(question(page).getByText('Pausiert', { exact: true })).toBeVisible();
+      await expect.poll(async () => (await clipPosition(page)).paused).toBe(true);
+    }
+    await expect.poll(() => clipDistance(host.page, anna.page)).toBeLessThan(0.15);
+    const sound = question(host.page).locator('video[src]');
 
     // The converted file is served by its signed link, also in parts (as players seek).
     const source = await sound.getAttribute('src');

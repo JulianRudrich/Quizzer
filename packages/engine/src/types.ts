@@ -24,6 +24,14 @@ export interface Player {
   /** Removed by a host: no longer a contestant and cannot rejoin this game. */
   kicked: boolean;
   joinedAt: number;
+  /** Clips the player's browser has loaded; missing in games saved before it existed. */
+  mediaReady?: MediaReadiness | null;
+}
+
+/** The slots whose clips a player has loaded, for the question opened at `openedAt`. */
+export interface MediaReadiness {
+  openedAt: number;
+  slots: MediaSlot[];
 }
 
 export interface Team {

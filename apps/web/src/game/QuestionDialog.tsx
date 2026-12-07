@@ -1,5 +1,6 @@
 import type { GameView, ViewQuestion, ViewSide } from '@quizzer/engine';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useStore } from 'zustand';
 import { Button } from '../components/Button';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
@@ -7,7 +8,9 @@ import { useBusy, useGame, useServerNow, useView } from './context';
 import { formatDelta } from './format';
 import { UndoButton } from './HostBar';
 import styles from './QuestionDialog.module.css';
-import { ClipName, QuestionMedia } from './QuestionMedia';
+import { QuestionMedia } from './QuestionMedia';
+import { SoundControl } from './SoundControl';
+import { ClipName } from './SyncedClip';
 
 function contestantName(view: GameView, contestantId: string | null): string {
   return view.contestants.find((c) => c.id === contestantId)?.name ?? '';
@@ -36,12 +39,10 @@ function promptText(question: ViewQuestion): string {
   return sideText(question.prompt);
 }
 
-/** Whether a side shows a picture (an image, or a video the viewer plays). */
-function hasPicture(side: ViewSide | null, host: boolean): boolean {
+/** Whether a side shows a picture (an image, or a video with its picture). */
+function hasPicture(side: ViewSide | null): boolean {
   if (!side) return false;
-  if (side.image) return true;
-  // Until clips play for everyone, only the host has a player.
-  return host && side.clip?.kind === 'video' && !side.clip.hideVideo;
+  return side.image !== null || (side.clip?.kind === 'video' && !side.clip.hideVideo);
 }
 
 function statusText(view: GameView, question: ViewQuestion): string {
@@ -116,7 +117,7 @@ export function QuestionDialog() {
   const hostAnswer = host && view.question ? view.question.answer : null;
   const revealed = question.revealed && answer !== null;
   // Pictures of question and answer side by side, so that both fit on the screen.
-  const paired = revealed && hasPicture(question.prompt, host) && hasPicture(answer, host);
+  const paired = revealed && hasPicture(question.prompt) && hasPicture(answer);
   const category =
     question.categoryName.trim() || de.editor.board.categoryFallback(question.categoryIndex + 1);
 
@@ -131,40 +132,81 @@ export function QuestionDialog() {
         tabIndex={-1}
       >
         <TimerBar question={question} />
-        <p className={styles.meta} id="question-meta">
-          {de.game.question.meta(category, question.points)}
-        </p>
-        {promptText(question) && <p className={styles.prompt}>{promptText(question)}</p>}
-        {/* One stable tree for before and after the reveal, so a playing clip keeps playing. */}
-        <div className={cx(styles.stage, paired && styles.paired)}>
-          <QuestionMedia
-            side={question.prompt}
-            imageLabel={de.game.question.promptImage}
-            host={host}
-            className={styles.promptMedia}
-          />
-          {revealed && sideText(answer) && (
-            <p className={styles.answer} aria-label={de.game.question.answer}>
-              {sideText(answer)}
-            </p>
-          )}
-          {revealed && (
-            <QuestionMedia
-              side={answer}
-              imageLabel={de.game.question.answerImage}
-              host={host}
-              className={styles.answerMedia}
-            />
-          )}
+        <div className={styles.sound}>
+          <SoundControl compact />
         </div>
-        {!revealed && hostAnswer && <AnswerPreview side={hostAnswer} />}
-        <p className={styles.status} role="status">
-          {statusText(view, question)}
-        </p>
-        <Attempts />
-        {view.role === 'host' ? <HostControls /> : <Buzzer />}
+        {/* What everyone sees; one stable tree before and after the reveal, so that a
+            playing clip keeps playing. */}
+        <div className={styles.show}>
+          <p className={styles.meta} id="question-meta">
+            {de.game.question.meta(category, question.points)}
+          </p>
+          {promptText(question) && <p className={styles.prompt}>{promptText(question)}</p>}
+          <div className={cx(styles.stage, paired && styles.paired)}>
+            <QuestionMedia
+              side={question.prompt}
+              slot="prompt"
+              imageLabel={de.game.question.promptImage}
+              className={styles.promptMedia}
+            />
+            {revealed && sideText(answer) && (
+              <p className={styles.answer} aria-label={de.game.question.answer}>
+                {sideText(answer)}
+              </p>
+            )}
+            {revealed && (
+              <QuestionMedia
+                side={answer}
+                slot="answer"
+                imageLabel={de.game.question.answerImage}
+                className={styles.answerMedia}
+              />
+            )}
+          </div>
+          <SoundBlocked />
+          {!host && <Progress />}
+          {!host && <Buzzer />}
+        </div>
+        {/* The host's desk: the answer before the reveal, judging and the tools. On wide
+            screens it stands next to the stage. */}
+        {host && (
+          <div className={styles.desk}>
+            {!revealed && hostAnswer && <AnswerPreview side={hostAnswer} />}
+            <Progress />
+            <HostControls />
+          </div>
+        )}
       </section>
     </div>
+  );
+}
+
+/** The browser refused to play a clip: one click on the page lets it. */
+function SoundBlocked() {
+  const { pool } = useGame();
+  const blocked = useStore(pool.status, (status) => status.blocked);
+  if (!blocked) return null;
+  return (
+    <div className={styles.soundBlocked} role="alert">
+      <span>{de.game.question.soundBlocked}</span>
+      <Button variant="gold" size="sm" onClick={() => pool.resume()}>
+        {de.game.question.soundOn}
+      </Button>
+    </div>
+  );
+}
+
+/** Whose turn it is or who buzzed, and the answers given so far. */
+function Progress() {
+  const view = useView();
+  if (!view.question) return null;
+  return (
+    <>
+      <p className={styles.status} role="status">
+        {statusText(view, view.question)}
+      </p>
+      <Attempts />
+    </>
   );
 }
 
@@ -301,7 +343,7 @@ function HostControls() {
       {/* The host bar is behind the dialog: undo is needed here too (a buzz, a judgement). */}
       {view.undo && (
         <div className={styles.undo}>
-          <UndoButton />
+          <UndoButton className={styles.undoButton} />
         </div>
       )}
       {question.hostNotes.trim() !== '' && (

@@ -28,6 +28,8 @@ interface Member {
   socket: AppSocket;
   userId: string;
   role: GameRole;
+  /** The last view sent to a player or spectator, as JSON. */
+  lastView?: string;
 }
 
 export interface GameRoomDeps {
@@ -330,14 +332,26 @@ export class GameRoom {
     return projectForPlayer(state, ctx, member.role === 'player' ? member.userId : null);
   }
 
-  /** Every member gets the view for their role; each view is computed once. */
+  /**
+   * Every member gets the view for their role; each view is computed once. Players and
+   * spectators send no revision with their commands, so a view of theirs that did not change
+   * (e.g. when someone reports a loaded clip) is not sent again. Hosts get every revision.
+   */
   private broadcast(): void {
-    const views = new Map<string, GameView>();
+    const views = new Map<string, { view: GameView; json: string | null }>();
     for (const member of this.members.values()) {
       const key = member.role === 'player' ? `player:${member.userId}` : member.role;
-      let view = views.get(key);
-      if (!view) views.set(key, (view = this.viewFor(member)));
-      member.socket.emit('game:state', { gameId: this.id, rev: this.rev, view });
+      let entry = views.get(key);
+      if (!entry) {
+        const view = this.viewFor(member);
+        entry = { view, json: member.role === 'host' ? null : JSON.stringify(view) };
+        views.set(key, entry);
+      }
+      if (entry.json !== null) {
+        if (member.lastView === entry.json) continue;
+        member.lastView = entry.json;
+      }
+      member.socket.emit('game:state', { gameId: this.id, rev: this.rev, view: entry.view });
     }
   }
 

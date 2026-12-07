@@ -1,6 +1,6 @@
 import type { GameView } from '@quizzer/engine';
 import type { HostCommand } from '@quizzer/shared';
-import { buildQuiz, type Scenario, scenario } from '@quizzer/engine/testing';
+import { buildQuiz, fixtureMediaInfo, type Scenario, scenario } from '@quizzer/engine/testing';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna } from '../editor/testing';
@@ -386,60 +386,188 @@ describe('game page', () => {
 
 describe('media in the question', () => {
   // r0c0q1 («C:r0c0» für 200) of the media fixture: the question has an image and a video that
-  // only plays its sound, the answer an image and an audio clip.
-  const mediaGame = () =>
-    scenario({ quiz: buildQuiz({ media: true }) })
-      .join('anna', 'ben')
-      .start({ turn: 'anna' })
-      .open('r0c0q1');
+  // only plays its sound, the answer an image and an audio clip; every file lasts 30 seconds.
+  const mediaGame = () => {
+    const quiz = buildQuiz({ media: true });
+    const game = scenario({ quiz });
+    game.session.media = fixtureMediaInfo(quiz);
+    return game.join('anna', 'ben').start({ turn: 'anna' }).open('r0c0q1');
+  };
   const dialog = () => screen.getByRole('dialog', { name: '«C:r0c0» für 200' });
+  const clipState = (text: string) => within(dialog()).getByText(text);
+  const clipElement = (src: string) => {
+    const element = document.querySelector<HTMLVideoElement>(`video[src="${src}"]`);
+    if (!element) throw new Error(`no element plays ${src}`);
+    return element;
+  };
 
-  it('shows players the question media, and the answer media only after the reveal', async () => {
+  it('plays the clips for players too, and tells the host once they are loaded', async () => {
     const game = mediaGame();
     await openGame(game.playerView('ben'));
     const image = within(dialog()).getByRole('img', { name: 'Bild zur Frage' });
     expect(image.getAttribute('src')).toBe('/m/img-p-r0c0q1/main?s=sig');
-    expect(within(dialog()).getByText(/den der Host abspielt/).textContent).toBe(
-      '▶Video-Clip Zu dieser Frage gehört ein Clip, den der Host abspielt.',
+    // A video that only plays its sound: a hidden picture, announced as audio.
+    const video = clipElement('/m/vid-p-r0c0q1/main?s=sig');
+    expect(dialog().contains(video)).toBe(true);
+    expect(video.hidden).toBe(true);
+    expect(within(dialog()).getByText(/Audio-Clip/).textContent).toBe('♪Audio-Clip');
+    expect(clipState('Wird geladen …')).toBeTruthy();
+    // Players follow the host: no controls, a bar shows the position.
+    expect(within(dialog()).queryByRole('button', { name: /Abspielen/ })).toBeNull();
+    expect(within(dialog()).getByRole('progressbar', { name: 'Position im Clip' })).toBeTruthy();
+
+    await server(() => video.dispatchEvent(new Event('canplaythrough')));
+    const report = await nextRequest('game:cmd');
+    expect(report.payload).toEqual({
+      gameId: GAME_ID,
+      cmd: { type: 'mediaReady', openedAt: game.question.openedAt, slot: 'prompt', ready: true },
+    });
+    await server(() => report.resolve({ ok: true, data: { rev: rev + 1 } }));
+    expect(clipState('Bereit')).toBeTruthy();
+
+    game.host({ type: 'media', slot: 'prompt', action: 'play' });
+    await update(game.playerView('ben'));
+    expect(clipState('Läuft')).toBeTruthy();
+
+    // After a reconnect the server has forgotten the report: the page sends it again.
+    await server(() => socket.disconnect());
+    await server(() => socket.reconnect());
+    const join = await nextRequest('game:join');
+    await server(() =>
+      join.resolve({
+        ok: true,
+        data: {
+          gameId: GAME_ID,
+          code: CODE,
+          quizTitle: 'Testquiz',
+          role: 'player',
+          rev,
+          view: game.playerView('ben'),
+        },
+      }),
     );
-    // Players get no player until clips play for everyone.
-    expect(document.querySelector('audio, video')).toBeNull();
+    expect((await nextRequest('game:cmd')).payload).toMatchObject({
+      cmd: { type: 'mediaReady', slot: 'prompt', ready: true },
+    });
+  });
+
+  it('shows the answer media only after the reveal, without stopping the question clip', async () => {
+    const game = mediaGame();
+    await openGame(game.playerView('ben'));
+    const promptClip = clipElement('/m/vid-p-r0c0q1/main?s=sig');
     expect(within(dialog()).queryByRole('img', { name: 'Bild zur Antwort' })).toBeNull();
+    expect(document.querySelector('video[src*="aud-a-"]')).toBeNull();
 
     game.reveal();
     await update(game.playerView('ben'));
     expect(within(dialog()).getByLabelText('Antwort').textContent).toBe('«A:r0c0q1»');
     const answerImage = within(dialog()).getByRole('img', { name: 'Bild zur Antwort' });
     expect(answerImage.getAttribute('src')).toBe('/m/img-a-r0c0q1/main?s=sig');
-    expect(within(dialog()).getAllByText(/den der Host abspielt/)).toHaveLength(2);
+    expect(dialog().contains(clipElement('/m/aud-a-r0c0q1/main?s=sig'))).toBe(true);
+    expect(clipElement('/m/vid-p-r0c0q1/main?s=sig')).toBe(promptClip);
+
+    // Closed: both elements stop and let go of their files.
+    game.close();
+    await update(game.playerView('ben'));
+    expect(document.querySelector('video[src]')).toBeNull();
   });
 
-  it('gives the host players for the clips and a preview of the answer', async () => {
+  it('lets the host play, pause and seek the clip and see who has loaded it', async () => {
     const game = mediaGame();
     await openGame(game.hostView());
-    // The video plays only its sound.
-    const promptPlayer = within(dialog()).getByLabelText('Video-Clip');
-    expect(promptPlayer.tagName).toBe('AUDIO');
-    expect(promptPlayer.getAttribute('src')).toBe('/m/vid-p-r0c0q1/main?s=sig');
     expect(
       within(dialog()).getByRole('img', { name: 'Bild zur Antwort' }).getAttribute('src'),
     ).toBe('/m/img-a-r0c0q1/main?s=sig');
     expect(within(dialog()).getByText(/zur Antwort – erscheint beim Aufdecken/).textContent).toBe(
       '♪Audio-Clip zur Antwort – erscheint beim Aufdecken.',
     );
+    expect(within(dialog()).getByText('0/2 bereit').getAttribute('title')).toBe(
+      'Lädt noch: anna, ben',
+    );
+    game.player('anna', {
+      type: 'mediaReady',
+      openedAt: game.question.openedAt,
+      slot: 'prompt',
+      ready: true,
+    });
+    await update(game.hostView());
+    expect(within(dialog()).getByText('1/2 bereit').getAttribute('title')).toBe('Lädt noch: ben');
+    game.player('ben', {
+      type: 'mediaReady',
+      openedAt: game.question.openedAt,
+      slot: 'prompt',
+      ready: true,
+    });
+    await update(game.hostView());
+    expect(within(dialog()).getByText('Alle bereit')).toBeTruthy();
 
-    fireEvent.click(button('Antwort zeigen', dialog()));
+    fireEvent.click(button('Abspielen', dialog()));
     await expectCommand(
-      { type: 'reveal' },
-      () => game.reveal(),
+      { type: 'media', slot: 'prompt', action: 'play' },
+      () => game.host({ type: 'media', slot: 'prompt', action: 'play' }),
       () => game.hostView(),
     );
-    expect(within(dialog()).getByLabelText('Audio-Clip').getAttribute('src')).toBe(
-      '/m/aud-a-r0c0q1/main?s=sig',
+    expect(clipState('Läuft')).toBeTruthy();
+    fireEvent.click(button('Pause', dialog()));
+    await expectCommand(
+      { type: 'media', slot: 'prompt', action: 'pause' },
+      () => game.host({ type: 'media', slot: 'prompt', action: 'pause' }),
+      () => game.hostView(),
     );
-    expect(within(dialog()).queryByText(/erscheint beim Aufdecken/)).toBeNull();
-    // The question's clip keeps playing through the reveal: same element, not a new one.
-    expect(within(dialog()).getByLabelText('Video-Clip')).toBe(promptPlayer);
+
+    const position = within(dialog()).getByRole('slider', { name: 'Position im Clip' });
+    expect(position.getAttribute('max')).toBe('30000');
+    fireEvent.change(position, { target: { value: '12500' } });
+    await expectCommand(
+      { type: 'media', slot: 'prompt', action: 'seek', posMs: 12_500 },
+      () => game.host({ type: 'media', slot: 'prompt', action: 'seek', posMs: 12_500 }),
+      () => game.hostView(),
+    );
+    expect(position.getAttribute('aria-valuetext')).toBe('0:12');
+    expect(clipState('Pausiert')).toBeTruthy();
+
+    fireEvent.click(button('Von vorn', dialog()));
+    await expectCommand(
+      { type: 'media', slot: 'prompt', action: 'restart' },
+      () => game.host({ type: 'media', slot: 'prompt', action: 'restart' }),
+      () => game.hostView(),
+    );
+  });
+
+  it('shows images as large as the screen', async () => {
+    const game = mediaGame();
+    await openGame(game.playerView('ben'));
+    const zoomButton = button('Bild vergrößern', dialog());
+    fireEvent.click(zoomButton);
+    const close = button('Vergrößerung schließen');
+    expect(close.querySelector('img')?.getAttribute('src')).toBe('/m/img-p-r0c0q1/main?s=sig');
+    expect(document.activeElement).toBe(close);
+    // Escape closes the large view, the question stays.
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: 'Vergrößerung schließen' })).toBeNull();
+    expect(document.activeElement).toBe(zoomButton);
+
+    fireEvent.click(within(dialog()).getByRole('img', { name: 'Bild zur Frage' }));
+    fireEvent.click(button('Vergrößerung schließen'));
+    expect(screen.queryByRole('button', { name: 'Vergrößerung schließen' })).toBeNull();
+  });
+
+  it('asks for a click when the browser holds the sound back', async () => {
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new DOMException('no gesture yet', 'NotAllowedError'));
+    const game = mediaGame();
+    // The host starts the clip now (the scenario's clock is years behind otherwise).
+    game.now = Date.now();
+    game.host({ type: 'media', slot: 'prompt', action: 'play' });
+    await openGame(game.playerView('ben'));
+    const alert = await within(dialog()).findByRole('alert');
+    expect(alert.textContent).toContain('Dein Browser hat den Ton angehalten.');
+    expect(play).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Ton einschalten' }));
+    expect(play).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(within(dialog()).queryByRole('alert')).toBeNull());
   });
 });
 

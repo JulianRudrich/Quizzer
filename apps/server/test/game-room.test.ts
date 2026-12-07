@@ -211,6 +211,33 @@ describe('playing', () => {
     await carlClient.until((v) => v.question?.answer?.text === 'Hund');
   });
 
+  it('tells hosts which players have loaded the clips, without resending unchanged views', async () => {
+    const { host, ben: benClient, carl: carlClient } = await runningGame();
+    await host.ok({ type: 'openTile', questionId: 't1' });
+    const { openedAt } = (await carlClient.until((v) => v.question !== null)).question!;
+    await benClient.until((v) => v.question !== null);
+    const carlStates = carlClient.states.length;
+
+    await benClient.ok({ type: 'mediaReady', openedAt, slot: 'prompt', ready: true });
+    await host.until((v) => v.role === 'host' && v.question?.ready.prompt[0] === ben.id);
+    // Carl's view did not change: nothing new was sent to him (the pong comes after any event).
+    await carlClient.ping();
+    expect(carlClient.states).toHaveLength(carlStates);
+
+    // A report for an earlier opening of the question does not count.
+    expect(
+      await benClient.cmd({
+        type: 'mediaReady',
+        openedAt: openedAt - 1,
+        slot: 'prompt',
+        ready: true,
+      }),
+    ).toMatchObject({ ok: false, code: 'STALE' });
+    // Players see the next real change as usual.
+    await host.ok({ type: 'reveal' });
+    await carlClient.until((v) => v.question?.answer?.text === 'Hund');
+  });
+
   it('opens the buzzer after a wrong answer and scores the buzzing player', async () => {
     const { host, ben: benClient, carl: carlClient } = await runningGame();
     await host.ok({ type: 'openTile', questionId: 't2' });

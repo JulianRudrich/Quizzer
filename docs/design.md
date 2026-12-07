@@ -37,6 +37,12 @@ eigenes CSS-Modul daneben.
   Spielerfarbe, der Punktestand steht auf einer Platte darunter. Wer dran ist, steht im
   Bernstein-Spotlight und trägt die Plakette „Ist dran“.
 - **Buzzer:** roter Arcade-Knopf in einer Fassung, die pulsiert, sobald gebuzzert werden darf.
+  Erscheint er, rücken Bilder sofort zusammen (ohne Animation), damit er nicht wandert.
+- **Clip-Konsole:** dunkle Mulde unter dem Bild mit Zustandsplakette (bereit, läuft, pausiert),
+  Fortschrittsbalken und, solange Ton läuft, vier hüpfenden Balken. Hosts bekommen einen runden
+  Bernstein-Knopf für Abspielen/Pause, „Von vorn“, einen Schieber und die Plakette „2/3 bereit“.
+- **Fragedialog:** oben links der Ton (Lautstärke, Soundeffekte), oben rechts für Hosts das
+  Schließen. Ab 960 px Breite steht das Host-Pult rechts neben der Bühne.
 - **Lobby und Finale:** Der Beitrittscode steht als Buchstaben-Kacheln da. Die Siegerehrung
   hat einen Strahlenkranz, Konfetti und Rang-Plaketten in Gold, Silber und Bronze.
 - **Bühnenlicht:** kühles Licht von oben und feines Korn (`public/grain.svg`) im Hintergrund.

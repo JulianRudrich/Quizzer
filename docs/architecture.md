@@ -218,11 +218,38 @@ Dateiliste alle 2 s ab. Clips bekommen Start und Ende (z. B. `1:05,5`) mit „ak
 berücksichtigt den Zustand der Dateien.
 
 **Im Spiel** sehen alle die Bilder der offenen Frage, die der Antwort erst nach dem Aufdecken
-(dann Frage- und Antwortbild nebeneinander). Hosts sehen das Antwortbild vorab klein. Clips
-spielt bis M7 der Host in seinem Browser ab (z. B. über die Bildschirmübertragung in Discord),
-im gewählten Ausschnitt; Spieler sehen einen Hinweis.
+(dann Frage- und Antwortbild nebeneinander). Ein Klick aufs Bild oder ⤢ zeigt es so groß wie
+der Bildschirm, Escape oder ein Klick schließt. Hosts sehen Antwort und Antwortbild vorab; auf
+breiten Bildschirmen steht ihr Pult (Antwort, Bewerten, Werkzeuge) rechts neben der Bühne,
+damit nichts gescrollt werden muss.
+
+**Clips für alle zugleich** (`apps/web/src/media`):
+
+- Der Server hält pro Slot (`prompt`, `answer`) `{status, posMs, anchorAt, endsAt}`. Abspielen
+  setzt den Anker 300 ms in die Zukunft, damit alle Browser im selben Moment starten; das Ende
+  des Ausschnitts ist eine Frist des Servers.
+- Jeder Browser, auch der des Hosts, folgt diesem Zustand mit `ClipSync`: Soll-Position =
+  `posMs + (Serverzeit − anchorAt)`, die Serverzeit kommt aus dem Uhrabgleich. Weicht das
+  Element mehr als 300 ms (Audio) bzw. 500 ms (Video) ab, wird gespult, auch nach dem
+  Nachladen; am Ende des Ausschnitts hält es von selbst an.
+- `MediaPool`: pro Slot ein `<video>`-Element, das so lange lebt wie die Spielseite. Der erste
+  Klick oder Tastendruck spielt darauf einen Moment Stille (Safari und iOS erlauben danach
+  Wiedergabe ohne Geste). Verweigert der Browser trotzdem (`NotAllowedError`), zeigt der Dialog
+  „Ton einschalten“; jeder weitere Klick holt die Wiedergabe nach.
+- **Bereitschaft:** Spieler melden `mediaReady {openedAt, slot, ready}`, sobald ihr Browser den
+  Clip ohne Warten abspielen kann (`canplaythrough`), nach einem Reconnect erneut. Hosts sehen
+  „2/3 bereit“ und im Tooltip, wer noch lädt. Der Server vergisst die Meldungen eines Spielers
+  beim Verbindungsabbruch, Undo lässt sie stehen. Meldungen ändern die Sicht nur für Hosts:
+  Unveränderte Sichten schickt der Spielraum Spielern und Zuschauern nicht noch einmal.
+- **Ton:** Lautstärke und Soundeffekte (an/aus) gelten pro Gerät (`localStorage`), einstellbar
+  im Kopf der Seite und oben links im Fragedialog. Die Effekte (Buzzer, richtig, falsch, Zeit
+  um, Siegerehrung) erzeugt die Web Audio API: keine Dateien, keine Lizenzen.
+- Für die CSP (M12): `media-src 'self' data:`, denn die Stille ist eine `data:`-URL.
+- YouTube-Clips nennt der Dialog bis M10 nur.
 
 **Tests:** Server-Tests mit echten Dateien aus ffmpeg (Bild mit EXIF-Drehung, WAV, MP3 mit
 ID3-Tag, H.264 und MPEG-4), Range und Signaturen, Kontingent, Rechte in Ops, Spielbereitschaft
 und Links im Spiel; Web-Tests für Upload, Prüfung, Clip-Bereich und Spieldialog; ein
-Playwright-Test lädt Bild und Ton hoch und spielt die Frage mit einem zweiten Browser.
+Playwright-Test lädt Bild und Ton hoch, spielt die Frage mit einem zweiten Browser und prüft,
+dass beide Browser den Clip an derselben Stelle spielen und anhalten. `ClipSync` und
+`MediaPool` haben Unit-Tests mit Fake-Timern.

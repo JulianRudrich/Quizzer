@@ -2,11 +2,14 @@ import type { GameView } from '@quizzer/engine';
 import type { UserDto } from '@quizzer/shared';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
+import type { MediaPool } from '../media/pool';
 import type { GameSession, GameState } from './session';
 
 export interface GameContextValue {
   session: GameSession;
   user: UserDto;
+  /** The page's clip players and sound effects. */
+  pool: MediaPool;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

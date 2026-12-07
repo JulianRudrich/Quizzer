@@ -58,6 +58,7 @@ const INPUT_ROLES: Record<EngineInput['type'], ActorRole> = {
   buzz: 'player',
   pickTeam: 'player',
   setCam: 'player',
+  mediaReady: 'player',
   connected: 'system',
   disconnected: 'system',
   tick: 'system',
@@ -149,6 +150,8 @@ function handle(
       return buzz(state, input, ctx, out);
     case 'setCam':
       return setCam(state, input, ctx, out);
+    case 'mediaReady':
+      return mediaReady(state, input, ctx, out);
     case 'connected':
       return connected(state, input, ctx, out);
     case 'disconnected':
@@ -487,6 +490,23 @@ const setCam: Handler<PlayerInput<'setCam'>> = (state, input, ctx) => {
   return undefined;
 };
 
+/** The player's browser reports a loaded (or lost) clip; hosts see who is ready to play. */
+const mediaReady: Handler<PlayerInput<'mediaReady'>> = (state, input, ctx) => {
+  const player = actorPlayer(state, ctx);
+  if (!player) return 'FORBIDDEN';
+  const question = state.progress.question;
+  if (state.status !== 'running' || !question) return 'INVALID_PHASE';
+  if (input.openedAt !== question.openedAt) return 'STALE';
+  if (input.slot === 'answer' && !question.revealed) return 'INVALID_PHASE';
+  const current = player.mediaReady?.openedAt === question.openedAt ? player.mediaReady.slots : [];
+  if (current.includes(input.slot) === input.ready) return NOOP;
+  player.mediaReady = {
+    openedAt: question.openedAt,
+    slots: input.ready ? [...current, input.slot] : current.filter((slot) => slot !== input.slot),
+  };
+  return undefined;
+};
+
 // ---------------------------------------------------------------------------------------------
 // System
 
@@ -525,6 +545,7 @@ const connected: Handler<System<'connected'>> = (state, input, ctx) => {
     teamId: null,
     kicked: false,
     joinedAt: ctx.now,
+    mediaReady: null,
   };
   state.players[player.id] = player;
   state.seatOrder.push(player.id);
@@ -539,6 +560,8 @@ const disconnected: Handler<System<'disconnected'>> = (state, input, ctx) => {
   player.presence = 'reconnecting';
   player.disconnectedAt = ctx.now;
   player.cam = false;
+  // A reloaded page loads its clips again and reports them anew.
+  player.mediaReady = null;
   return undefined;
 };
 

@@ -21,8 +21,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M4          | Live-Spiel: Lobby, Brett, Buzzer, Host-Steuerung, Siegerehrung            | ✅     |
 | M5          | Team-Modus im Browser                                                     | ✅     |
 | M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ✅     |
-| M7          | Clips für alle synchron, Bild-Zoom, Soundeffekte                          | ⏳     |
-| M8–M12      | Import, Statistiken, YouTube, Webcams, Härtung                            | –      |
+| M7          | Clips für alle synchron, Bild-Zoom, Lautstärke, Soundeffekte              | ✅     |
+| M8          | Import des alten Dinopardy                                                | ⏳     |
+| M9–M12      | Statistiken, YouTube, Webcams, Härtung                                    | –      |
 
 ## Ein Abend
 
@@ -37,7 +38,8 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
    kleinste Team; der Host verschiebt sie per Ziehen oder ⇄, lost aus, benennt Teams um oder
    lässt die Spieler selbst wählen. Wer buzzert, buzzert für sein Team.
 5. Der Host startet, öffnet Felder, bewertet mit ✓/✗, gibt den Buzzer frei, deckt auf und kann
-   jeden Schritt rückgängig machen. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
+   jeden Schritt rückgängig machen. Clips startet er für alle zugleich und sieht vorher, wessen
+   Browser sie schon geladen hat. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
    über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
 
 ## Tech-Stack

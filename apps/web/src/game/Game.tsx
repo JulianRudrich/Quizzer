@@ -9,6 +9,7 @@ import { Logo } from '../components/Logo';
 import { useAppName } from '../hooks/useAppName';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
+import { MediaPool } from '../media/pool';
 import { connectSocket, getSocket } from '../realtime/socket';
 import { GameContext, useGame, useGameState, useView } from './context';
 import { Finale, Result } from './Finale';
@@ -20,16 +21,26 @@ import { Lobby } from './Lobby';
 import { PlayerRow } from './PlayerRow';
 import { QuestionDialog } from './QuestionDialog';
 import { type GameProblem, GameSession } from './session';
+import { SoundControl } from './SoundControl';
+import { useGameSounds, useMediaUnlock } from './sounds';
 
 /** A live game, joined by its code; remounted (`key`) for another code. */
 export function Game({ code, user }: { code: string; user: UserDto }) {
   const [session] = useState(() => new GameSession(getSocket(), code));
+  // Clips play on the server's clock.
+  const [pool] = useState(() => new MediaPool(() => session.clock.serverNow()));
   useEffect(() => {
     connectSocket();
     session.start();
     return () => session.dispose();
   }, [session]);
-  const context = useMemo(() => ({ session, user }), [session, user]);
+  useEffect(() => {
+    pool.start();
+    return () => pool.dispose();
+  }, [pool]);
+  useMediaUnlock(pool);
+  useGameSounds(session, pool);
+  const context = useMemo(() => ({ session, user, pool }), [session, user, pool]);
 
   return (
     <GameContext value={context}>
@@ -44,6 +55,12 @@ function GameScreen() {
   const connected = useGameState((state) => state.connected);
   const quizTitle = useGameState((state) => state.quizTitle);
   const running = useGameState((state) => state.view?.status === 'running');
+  // An open question or finale covers the page, header included.
+  const covered = useGameState(
+    (state) =>
+      state.view?.status === 'running' &&
+      (state.view.question !== null || state.view.finale !== null),
+  );
   const appName = useAppName();
   const queryClient = useQueryClient();
 
@@ -61,7 +78,7 @@ function GameScreen() {
         <ProblemView problem={problem} />
       ) : status === 'ready' ? (
         <>
-          <GameHeader />
+          <GameHeader covered={covered} />
           {!connected && (
             <p className={styles.banner} role="status">
               {de.game.offline}
@@ -102,7 +119,7 @@ function Stage() {
   }
 }
 
-function GameHeader() {
+function GameHeader({ covered }: { covered: boolean }) {
   const { session } = useGame();
   const view = useView();
   const role = useGameState((state) => state.role);
@@ -124,7 +141,7 @@ function GameHeader() {
   };
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} inert={covered}>
       <div className={styles.headerLeft}>
         <Link to="/" className={buttonClass('ghost', { size: 'sm' })}>
           {de.game.back}
@@ -144,6 +161,7 @@ function GameHeader() {
         <Button variant="ghost" size="sm" onClick={copyLink}>
           {copied ? de.game.copied : de.game.copyLink}
         </Button>
+        <SoundControl />
         {role && <span className={styles.role}>{de.game.roles[role]}</span>}
       </div>
     </header>

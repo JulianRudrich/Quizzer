@@ -1,0 +1,118 @@
+import type { MediaSlot } from '@quizzer/shared';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { ClipSync } from './clipSync';
+import { SoundEffects } from './effects';
+import { soundSettings } from './settings';
+
+/** An empty WAV file: playing it during a click unlocks an element for later playback. */
+const SILENCE =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+export interface PoolStatus {
+  /** The browser refused to play: a click on "Ton einschalten" is needed. */
+  blocked: boolean;
+  /** Per slot: the URL of the clip that can play through, if any. */
+  ready: Record<MediaSlot, string | null>;
+}
+
+interface Channel {
+  element: HTMLVideoElement;
+  sync: ClipSync;
+}
+
+/**
+ * The game page's two players, one per slot (question and answer). They live as long as the
+ * page, so that a click once unlocks them for every later clip (Safari and iOS allow
+ * playback only on elements that were started from a gesture before). A `<video>` element
+ * plays audio files too.
+ */
+export class MediaPool {
+  readonly status: StoreApi<PoolStatus> = createStore<PoolStatus>(() => ({
+    blocked: false,
+    ready: { prompt: null, answer: null },
+  }));
+  readonly effects = new SoundEffects();
+  private readonly channels = new Map<MediaSlot, Channel>();
+  private readonly unlocked = new WeakSet<HTMLMediaElement>();
+  private unsubscribe: (() => void) | null = null;
+
+  constructor(private readonly now: () => number) {}
+
+  /** Follows the volume setting; `start` and `dispose` may alternate (React StrictMode). */
+  start(): void {
+    this.unsubscribe ??= soundSettings.subscribe((settings) => {
+      for (const { element } of this.channels.values()) element.volume = settings.volume;
+    });
+  }
+
+  /** The element of a slot and the sync that drives it. */
+  channel(slot: MediaSlot): Channel {
+    const existing = this.channels.get(slot);
+    if (existing) return existing;
+    const element = this.createElement();
+    const sync = new ClipSync(element, {
+      now: this.now,
+      onBlocked: () => this.status.setState({ blocked: true }),
+      onReady: (ready) =>
+        this.status.setState((state) => ({
+          ready: { ...state.ready, [slot]: ready ? sync.url : null },
+        })),
+    });
+    const channel = { element, sync };
+    this.channels.set(slot, channel);
+    return channel;
+  }
+
+  /**
+   * Runs on every click or key press on the game page: starts the sound effects, unlocks idle
+   * elements with a moment of silence and plays what the browser refused before.
+   */
+  unlock(): void {
+    if (this.status.getState().blocked) this.resume();
+    else this.effects.unlock();
+    for (const slot of ['prompt', 'answer'] as const) {
+      const { element } = this.channel(slot);
+      if (this.unlocked.has(element) || element.getAttribute('src')) continue;
+      this.unlocked.add(element);
+      element.src = SILENCE;
+      element
+        .play()
+        .catch(() => this.unlocked.delete(element))
+        .finally(() => {
+          // A clip may have been loaded meanwhile; only the silence goes.
+          if (element.getAttribute('src') === SILENCE) {
+            element.pause();
+            element.removeAttribute('src');
+            element.load();
+          }
+        });
+    }
+  }
+
+  /** "Ton einschalten": plays what should be playing, from inside the click. */
+  resume(): void {
+    this.status.setState({ blocked: false });
+    this.effects.unlock();
+    for (const { sync } of this.channels.values()) sync.retry();
+  }
+
+  /** Stops everything; channels are created anew when needed again. */
+  dispose(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    for (const { element, sync } of this.channels.values()) {
+      sync.dispose();
+      element.remove();
+    }
+    this.channels.clear();
+    this.effects.close();
+  }
+
+  private createElement(): HTMLVideoElement {
+    const element = document.createElement('video');
+    element.preload = 'auto';
+    element.playsInline = true;
+    element.volume = soundSettings.getState().volume;
+    return element;
+  }
+}

@@ -86,5 +86,15 @@ export const PlayerCommand = z.discriminatedUnion('type', [
   z.object({ type: z.literal('buzz'), windowId: z.int().min(0) }),
   z.object({ type: z.literal('pickTeam'), teamId: EntityId }),
   z.object({ type: z.literal('setCam'), on: z.boolean() }),
+  /**
+   * The player's browser has loaded (or lost) the clip of a slot. `openedAt` names the opening
+   * of the question, so a late report cannot count for the next one.
+   */
+  z.object({
+    type: z.literal('mediaReady'),
+    openedAt: z.number().int().min(0),
+    slot: MediaSlot,
+    ready: z.boolean(),
+  }),
 ]);
 export type PlayerCommand = z.infer<typeof PlayerCommand>;

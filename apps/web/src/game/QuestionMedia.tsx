@@ -1,108 +1,94 @@
-import type { ViewClip, ViewSide } from '@quizzer/engine';
-import { useEffect, useRef } from 'react';
+import type { ViewImage, ViewSide } from '@quizzer/engine';
+import type { MediaSlot } from '@quizzer/shared';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import styles from './QuestionMedia.module.css';
+import { ClipName, SyncedClip } from './SyncedClip';
 
 const t = de.game.question;
 
-function clipName(clip: ViewClip): string {
-  if (clip.kind === 'audio') return t.clipAudio;
-  return clip.kind === 'video' ? t.clipVideo : t.clipYoutube;
-}
+/** An image that can be shown as large as the screen (a click on it, or its button). */
+function ZoomableImage({ image, label }: { image: ViewImage; label: string }) {
+  const [zoomed, setZoomed] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
 
-/**
- * The host's own player for a clip, limited to its range. Playing it for everyone at the
- * same time is the next step; until then the host plays it (e.g. while sharing the screen).
- */
-function HostClip({ clip }: { clip: Extract<ViewClip, { url: string }> }) {
-  const player = useRef<HTMLMediaElement | null>(null);
-  useEffect(() => {
-    const element = player.current;
-    if (!element) return;
-    const toStart = () => {
-      if (clip.startMs > 0) element.currentTime = clip.startMs / 1000;
-    };
-    const atEnd = () => {
-      if (clip.endMs !== null && element.currentTime * 1000 >= clip.endMs) {
-        element.pause();
-        toStart();
-      }
-    };
-    element.addEventListener('loadedmetadata', toStart);
-    element.addEventListener('timeupdate', atEnd);
-    return () => {
-      element.removeEventListener('loadedmetadata', toStart);
-      element.removeEventListener('timeupdate', atEnd);
-    };
-  }, [clip.startMs, clip.endMs]);
-  const setPlayer = (element: HTMLMediaElement | null) => {
-    player.current = element;
+  const close = () => {
+    setZoomed(false);
+    opener.current?.focus();
   };
+  // Escape closes only the large view, not the question around it.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  });
+  useEffect(() => {
+    if (!zoomed) return;
+    closer.current?.focus();
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listener, true);
+    return () => window.removeEventListener('keydown', listener, true);
+  }, [zoomed]);
 
-  const showVideo = clip.kind === 'video' && !clip.hideVideo;
   return (
-    <div className={styles.clip}>
-      {showVideo ? (
-        <video
-          ref={setPlayer}
-          className={styles.video}
-          src={clip.url}
-          poster={clip.posterUrl ?? undefined}
-          controls
-          preload="auto"
-        />
-      ) : (
-        <audio
-          ref={setPlayer}
-          className={styles.audio}
-          src={clip.url}
-          controls
-          preload="auto"
-          aria-label={clipName(clip)}
-        />
+    <div className={styles.figure}>
+      <img className={styles.image} src={image.url} alt={label} onClick={() => setZoomed(true)} />
+      <button
+        ref={opener}
+        type="button"
+        className={styles.zoomButton}
+        onClick={() => setZoomed(true)}
+        aria-label={t.zoom}
+        title={t.zoom}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />
+        </svg>
+      </button>
+      {zoomed && (
+        <div className={styles.zoom} role="dialog" aria-modal="true" aria-label={label}>
+          <button
+            ref={closer}
+            type="button"
+            className={styles.zoomClose}
+            onClick={close}
+            aria-label={t.zoomClose}
+          >
+            <img className={styles.zoomImage} src={image.url} alt="" />
+          </button>
+        </div>
       )}
-      <p className={styles.note}>{t.clipHost}</p>
     </div>
-  );
-}
-
-/** The kind of clip with its icon, e.g. "♪ Audio-Clip". */
-export function ClipName({ clip }: { clip: ViewClip }) {
-  return (
-    <span className={styles.clipName}>
-      <span className={styles.icon} aria-hidden="true">
-        {clip.kind === 'audio' ? '♪' : '▶'}
-      </span>
-      {clipName(clip)}
-    </span>
   );
 }
 
 /** Image and clip of a question side as the game shows them. */
 export function QuestionMedia({
   side,
+  slot,
   imageLabel,
-  host,
   className,
 }: {
   side: ViewSide;
+  slot: MediaSlot;
   imageLabel: string;
-  host: boolean;
   className?: string;
 }) {
   const { image, clip } = side;
   if (!image && !clip) return null;
   return (
     <div className={cx(styles.media, className)}>
-      {image && <img className={styles.image} src={image.url} alt={imageLabel} />}
+      {image && <ZoomableImage image={image} label={imageLabel} />}
       {clip &&
-        (host && clip.kind !== 'youtube' ? (
-          <HostClip clip={clip} />
-        ) : (
+        (clip.kind === 'youtube' ? (
           <p className={styles.note}>
-            <ClipName clip={clip} /> {t.clipPlayer}
+            <ClipName clip={clip} /> {t.clipYoutubeLater}
           </p>
+        ) : (
+          <SyncedClip slot={slot} clip={clip} playback={side.playback} />
         ))}
     </div>
   );

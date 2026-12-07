@@ -1,0 +1,178 @@
+.control {
+  position: relative;
+}
+
+.toggle {
+  gap: 7px;
+}
+
+/* In the question's corner: a round button like the close button opposite, opening to the
+   right. */
+.round {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--bone-dim);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.round:hover,
+.round[aria-expanded='true'] {
+  color: var(--amber-200);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.round:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.compact .panel {
+  right: auto;
+  left: 0;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+/* A small card hanging from the button. */
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 14px;
+  width: 260px;
+  padding: 16px 18px;
+  text-align: left;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    var(--shadow-card);
+  animation: drop 0.16s ease-out;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px 9px;
+  color: var(--bone-dim);
+}
+
+.label {
+  font: 600 14px/1.2 var(--font-ui);
+  color: var(--bone);
+}
+
+.percent {
+  font: 600 13px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
+/* A thin lit track; the thumb is a small amber pebble. */
+.slider {
+  --fill: 0%;
+
+  grid-column: 1 / -1;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  background: linear-gradient(90deg, var(--amber-400) var(--fill), rgba(255, 255, 255, 0.12) 0);
+  border-radius: 99px;
+}
+
+.slider::-moz-range-track {
+  height: 5px;
+  background: linear-gradient(90deg, var(--amber-400) var(--fill), rgba(255, 255, 255, 0.12) 0);
+  border-radius: 99px;
+}
+
+.slider::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  background: var(--amber-200);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 181, 60, 0.28);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  background: var(--amber-200);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 181, 60, 0.28);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--amber-300);
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--amber-300);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 14px/1.2 var(--font-ui);
+  color: var(--bone);
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--amber-400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

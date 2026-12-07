@@ -1,0 +1,368 @@
+/* A clip on its own little console: the picture (for videos), its state, time and controls. */
+.clip {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 520px);
+  padding: 12px 14px;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(2, 10, 8, 0.55), rgba(2, 10, 8, 0.38));
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: box-shadow 0.3s;
+}
+
+.live {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 196, 92, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 34px -12px rgba(255, 170, 40, 0.45);
+}
+
+.screen {
+  display: none;
+}
+
+.screen.shown {
+  display: block;
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--r-md);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  max-height: var(--media-height, min(40dvh, 360px));
+  background: #000;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  font-size: 15px;
+}
+
+.clipName {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--amber-200);
+}
+
+.icon {
+  margin-right: 6px;
+}
+
+/* Four bars that bounce while the sound plays. */
+.wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.wave i {
+  width: 3px;
+  height: 100%;
+  background: var(--amber-300);
+  border-radius: 2px;
+  transform-origin: bottom;
+  animation: bounce 0.9s ease-in-out infinite;
+}
+
+.wave i:nth-child(2) {
+  animation-delay: -0.45s;
+}
+
+.wave i:nth-child(3) {
+  animation-delay: -0.2s;
+}
+
+.wave i:nth-child(4) {
+  animation-delay: -0.65s;
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 4px 10px;
+  font: 700 11.5px/1 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--bone-faint);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 99px;
+}
+
+.state::before {
+  width: 7px;
+  height: 7px;
+  content: '';
+  background: currentcolor;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.state[data-state='loading']::before {
+  background: transparent;
+  border: 1.5px solid currentcolor;
+  border-right-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+
+.state[data-state='ready'] {
+  color: var(--fern-300);
+  background: rgba(141, 220, 95, 0.1);
+}
+
+.state[data-state='playing'] {
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.14);
+}
+
+.state[data-state='playing']::before {
+  box-shadow: 0 0 8px var(--amber-400);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.state[data-state='paused'] {
+  color: var(--amber-200);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Second row: the host's buttons, the position and the time. */
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 99px;
+}
+
+.fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber-500), var(--amber-300));
+  border-radius: inherit;
+  box-shadow: 0 0 12px rgba(255, 181, 60, 0.7);
+  transition: width 0.25s linear;
+}
+
+.time {
+  flex: none;
+  min-width: 78px;
+  font: 600 13.5px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--bone);
+}
+
+.length {
+  color: var(--bone-faint);
+}
+
+/* The host's slider looks like the track, with a handle to grab. */
+.seek {
+  --fill: 0%;
+
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.seek:disabled {
+  cursor: default;
+}
+
+.seek::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(90deg, var(--amber-400) var(--fill), rgba(255, 255, 255, 0.09) 0);
+  border-radius: 99px;
+}
+
+.seek::-moz-range-track {
+  height: 6px;
+  background: linear-gradient(90deg, var(--amber-400) var(--fill), rgba(255, 255, 255, 0.09) 0);
+  border-radius: 99px;
+}
+
+.seek::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  background: var(--amber-100);
+  border: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgba(255, 181, 60, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  appearance: none;
+}
+
+.seek::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--amber-100);
+  border: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgba(255, 181, 60, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.seek:focus-visible {
+  outline: none;
+}
+
+.seek:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--amber-300);
+}
+
+.seek:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--amber-300);
+}
+
+/* Round transport buttons: a big amber play/pause, a small "from the start". */
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.07);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+.round svg {
+  width: 17px;
+  height: 17px;
+  fill: currentcolor;
+}
+
+.round .stroke {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: scale(1.05);
+}
+
+.round:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.round:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.round:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.main {
+  width: 44px;
+  height: 44px;
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(140, 70, 0, 0.35),
+    0 8px 20px -10px rgba(255, 165, 40, 0.9);
+}
+
+.main svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ready {
+  margin-left: auto;
+  padding: 4px 10px;
+  font: 700 12px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.1);
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(255, 196, 92, 0.25);
+  cursor: help;
+}
+
+.ready + .state {
+  margin-left: 0;
+}
+
+.allReady {
+  color: var(--fern-300);
+  background: rgba(141, 220, 95, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(141, 220, 95, 0.28);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave i,
+  .state::before {
+    animation: none !important;
+  }
+
+  .fill,
+  .round {
+    transition: none;
+  }
+}
