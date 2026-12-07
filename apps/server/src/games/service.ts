@@ -1,7 +1,14 @@
 import { randomInt } from 'node:crypto';
-import { activePlayers, computePlayerResults, createGame, type GameState } from '@quizzer/engine';
+import {
+  activePlayers,
+  computePlayerResults,
+  createGame,
+  type GameState,
+  type MediaInfo,
+} from '@quizzer/engine';
 import {
   createJoinCode,
+  docMediaIds,
   type GameStatus,
   type GameSummary,
   QuizDoc,
@@ -10,6 +17,7 @@ import {
 import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { gamePlayers, games, quizCollaborators, quizzes, users } from '../db/schema';
+import { mediaInfo, mediaStatuses } from '../media/statuses';
 
 export type CreateGameResult =
   | { ok: true; game: GameSummary; created: boolean }
@@ -23,6 +31,8 @@ export interface StoredGame {
   quizTitle: string;
   code: string;
   quiz: QuizDoc;
+  /** Durations of the quiz's files (clip ends). */
+  media: MediaInfo;
   state: GameState;
   rev: number;
 }
@@ -36,7 +46,7 @@ export interface GameSnapshot {
 }
 
 export type PlayableQuiz =
-  | { ok: true; doc: QuizDoc; title: string }
+  | { ok: true; doc: QuizDoc; title: string; media: MediaInfo }
   | { ok: false; code: 'NOT_PLAYABLE' }
   /** Deleted in the meantime: the game keeps its snapshot. */
   | null;
@@ -115,7 +125,8 @@ export class GameService {
     const existing = await this.openGameOfQuiz(quizId);
     if (existing) return { ok: true, game: existing, created: false };
     const doc = QuizDoc.parse(quiz.doc);
-    if (validateForPlay(doc).errors.length > 0) return { ok: false, code: 'NOT_PLAYABLE' };
+    const media = await mediaStatuses(this.db, docMediaIds(doc));
+    if (validateForPlay(doc, media).errors.length > 0) return { ok: false, code: 'NOT_PLAYABLE' };
 
     const now = this.now();
     const state = createGame({ seed: randomInt(2 ** 32), now: now.getTime() });
@@ -180,13 +191,15 @@ export class GameService {
   async load(gameId: string): Promise<StoredGame | null> {
     const [row] = await this.db.select().from(games).where(eq(games.id, gameId));
     if (!row) return null;
+    const quiz = QuizDoc.parse(row.quizSnapshot);
     return {
       id: row.id,
       quizId: row.quizId,
       hostId: row.hostId,
       quizTitle: row.quizTitle,
       code: row.joinCode,
-      quiz: QuizDoc.parse(row.quizSnapshot),
+      quiz,
+      media: mediaInfo(await mediaStatuses(this.db, docMediaIds(quiz))),
       state: row.state,
       rev: row.stateRev,
     };
@@ -207,8 +220,9 @@ export class GameService {
       .where(and(eq(quizzes.id, quizId), isNull(quizzes.deletedAt)));
     if (!row) return null;
     const doc = QuizDoc.parse(row.doc);
-    if (validateForPlay(doc).errors.length > 0) return { ok: false, code: 'NOT_PLAYABLE' };
-    return { ok: true, doc, title: row.title.trim() };
+    const media = await mediaStatuses(this.db, docMediaIds(doc));
+    if (validateForPlay(doc, media).errors.length > 0) return { ok: false, code: 'NOT_PLAYABLE' };
+    return { ok: true, doc, title: row.title.trim(), media: mediaInfo(media) };
   }
 
   /** Writes a game room's state; once the game is over, together with the results. */

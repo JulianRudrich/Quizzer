@@ -15,3 +15,5 @@ export function createDatabase(url: string, options: { max?: number } = {}) {
 
 export type Database = ReturnType<typeof createDatabase>;
 export type Db = Database['db'];
+/** A transaction handle; it offers the same queries as `Db`. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];

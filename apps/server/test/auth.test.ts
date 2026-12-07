@@ -15,6 +15,7 @@ import {
   fakeDiscord,
   resetTables,
   testClock,
+  TEST_MEDIA_SECRET,
   testDatabase,
   testEnv,
 } from './helpers';
@@ -386,6 +387,7 @@ describe('dev login', () => {
         NODE_ENV: 'production',
         LOG_LEVEL: 'silent',
         ...DISCORD_ENV,
+        MEDIA_SIGNING_SECRET: TEST_MEDIA_SECRET,
         PUBLIC_URL: 'https://quiz.example.com',
       }),
       database,

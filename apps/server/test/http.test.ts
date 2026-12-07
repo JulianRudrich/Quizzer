@@ -68,7 +68,13 @@ describe('with a built SPA', () => {
     expect(res.headers['cache-control']).toBe('no-cache');
   });
 
-  it.each(['/assets/missing.js', '/api/nope', '/m/abc/main', '/robots.txt'])(
+  it('answers unsigned media links with an error, not the SPA', async () => {
+    const res = await app.inject({ method: 'GET', url: '/m/abc/main' });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+  });
+
+  it.each(['/assets/missing.js', '/api/nope', '/m/abc', '/robots.txt'])(
     'returns a real 404 for %s',
     async (url) => {
       const res = await app.inject({ method: 'GET', url });

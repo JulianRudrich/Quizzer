@@ -1,8 +1,13 @@
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import postgres from 'postgres';
 import { runMigrations } from '../src/db/migrate';
 import { TEST_DATABASE_URL } from './db-url';
 
 export default async function setup() {
+  // Same folder as TEST_MEDIA_DIR in helpers.ts (not imported: this runs outside the workers).
+  await rm(join(tmpdir(), 'quizzer-test-media'), { recursive: true, force: true });
   const sql = postgres(TEST_DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
     await sql`drop schema if exists drizzle cascade`;

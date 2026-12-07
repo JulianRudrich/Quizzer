@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { discordSettings, parseEnv } from '../src/env';
-import { DISCORD_ENV } from './helpers';
+import { discordSettings, mediaSigningSecret, parseEnv } from '../src/env';
+import { DISCORD_ENV, TEST_MEDIA_SECRET } from './helpers';
 
 describe('parseEnv', () => {
   it('applies defaults', () => {
@@ -44,10 +44,24 @@ describe('parseEnv', () => {
   });
 
   it('requires Discord login in production', () => {
-    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrowError(
+    const secret = { MEDIA_SIGNING_SECRET: TEST_MEDIA_SECRET };
+    expect(() => parseEnv({ NODE_ENV: 'production', ...secret })).toThrowError(
       /Discord login must be configured in production/,
     );
-    expect(() => parseEnv({ NODE_ENV: 'production', ...DISCORD_ENV })).not.toThrow();
+    expect(() => parseEnv({ NODE_ENV: 'production', ...DISCORD_ENV, ...secret })).not.toThrow();
+  });
+
+  it('requires a long media signing secret in production', () => {
+    expect(() => parseEnv({ NODE_ENV: 'production', ...DISCORD_ENV })).toThrowError(
+      /MEDIA_SIGNING_SECRET: must be set in production/,
+    );
+    expect(() => parseEnv({ MEDIA_SIGNING_SECRET: 'too-short' })).toThrowError(
+      /MEDIA_SIGNING_SECRET/,
+    );
+    expect(mediaSigningSecret(parseEnv({}))).toHaveLength(45);
+    expect(mediaSigningSecret(parseEnv({ MEDIA_SIGNING_SECRET: TEST_MEDIA_SECRET }))).toBe(
+      TEST_MEDIA_SECRET,
+    );
   });
 
   it('derives the OAuth callback from PUBLIC_URL', () => {

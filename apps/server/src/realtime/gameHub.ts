@@ -9,6 +9,7 @@ import {
   GameUndoPayload,
 } from '@quizzer/shared';
 import type { FastifyBaseLogger } from 'fastify';
+import type { MediaSigner } from '../media/signing';
 import type { GameService } from '../games/service';
 import type { GameClock } from './clock';
 import { GameRoom } from './gameRoom';
@@ -29,6 +30,7 @@ export class GameHub {
   constructor(
     private readonly games: GameService,
     private readonly clock: GameClock,
+    private readonly signer: MediaSigner,
     private readonly log: FastifyBaseLogger,
   ) {}
 
@@ -164,6 +166,7 @@ export class GameHub {
     const room = new GameRoom(stored, {
       games: this.games,
       clock: this.clock,
+      signer: this.signer,
       log: this.log,
       onClosed: (closed, saved) => {
         if (this.rooms.get(closed.id) === closed) this.rooms.delete(closed.id);

@@ -11,11 +11,14 @@ import { authPlugin } from './auth/plugin';
 import { authRoutes } from './auth/routes';
 import { SessionStore } from './auth/sessions';
 import { createDatabase, type Database } from './db/client';
-import { discordSettings, type Env, publicOrigin } from './env';
+import { discordSettings, type Env, mediaSigningSecret, publicOrigin } from './env';
 import { GameService } from './games/service';
 import { errorHandler, sendError } from './http/errors';
 import { originGuard } from './http/origin';
 import { isSpaNavigation, registerSpa } from './http/static';
+import { MediaService } from './media/service';
+import { MediaSigner } from './media/signing';
+import { MediaStorage } from './media/storage';
 import { QuizService } from './quizzes/service';
 import { type GameClock, systemClock } from './realtime/clock';
 import { GameHub } from './realtime/gameHub';
@@ -23,10 +26,12 @@ import { createSocketServer, sessionRoom } from './realtime/io';
 import { QuizEditorHub } from './realtime/quizEditor';
 import { gameRoutes } from './routes/games';
 import { healthRoutes } from './routes/health';
+import { mediaFileRoutes, mediaUploadRoutes } from './routes/media';
 import { meRoutes } from './routes/me';
 import { quizRoutes } from './routes/quizzes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MB = 1024 * 1024;
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 /** Deduplication state of an editor is kept this long after its last edit. */
 const EDIT_CLIENT_TTL_MS = 30 * DAY_MS;
@@ -87,8 +92,23 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   });
   const quizzes = new QuizService(database.db, now);
   const editor = new QuizEditorHub(io, quizzes, app.log);
+
+  const storage = new MediaStorage(env.MEDIA_DIR);
+  await storage.init();
+  const signer = new MediaSigner(mediaSigningSecret(env));
+  const media = new MediaService({
+    db: database.db,
+    storage,
+    signer,
+    tools: { ffmpeg: env.FFMPEG_PATH, ffprobe: env.FFPROBE_PATH },
+    quotaBytes: env.MEDIA_QUOTA_MB * MB,
+    now,
+    log: app.log,
+  });
+  media.onSettled((mediaId) => quizzes.refreshPlayable(mediaId));
+
   const games = new GameService(database.db, now);
-  const gameHub = new GameHub(games, deps.gameClock ?? systemClock(now), app.log);
+  const gameHub = new GameHub(games, deps.gameClock ?? systemClock(now), signer, app.log);
   io.on('connection', (socket) => {
     editor.register(socket);
     gameHub.register(socket);
@@ -109,11 +129,13 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
         endSession,
       });
       await api.register(meRoutes);
-      await api.register(quizRoutes, { quizzes, editor });
+      await api.register(quizRoutes, { quizzes, editor, media });
+      await api.register(mediaUploadRoutes, { media });
       await api.register(gameRoutes, { games });
     },
     { prefix: '/api' },
   );
+  await app.register(mediaFileRoutes, { media, signer, now });
 
   const serveSpa = env.WEB_DIST_DIR !== undefined;
   if (env.WEB_DIST_DIR !== undefined) await registerSpa(app, env.WEB_DIST_DIR);
@@ -142,15 +164,20 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   }, PURGE_INTERVAL_MS);
   purgeTimer.unref();
 
+  // Uploads a restart interrupted are processed again.
+  const resumed = await media.resume();
+  if (resumed > 0) app.log.info({ count: resumed }, 'resuming media processing');
+
   app.addHook('onClose', async () => {
     clearInterval(purgeTimer);
     // Socket.IO is closed by now (preClose); every open game is written as it is.
     await gameHub.close();
+    await media.close();
     // A database handed in by the caller (tests) is closed by the caller.
     if (!deps.database) await database.close();
   });
 
-  return Object.assign(app, { io, gameHub });
+  return Object.assign(app, { io, gameHub, media });
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;

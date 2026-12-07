@@ -1,7 +1,10 @@
 import {
   applyOpsLenient,
   createDinopardyTemplate,
+  docMediaIds,
   type EditableQuiz,
+  type MediaStatus,
+  opMediaIds,
   QUIZ_SCHEMA_VERSION,
   type QuizAccess,
   type QuizDetail,
@@ -11,11 +14,10 @@ import {
   type UserRef,
   validateForPlay,
 } from '@quizzer/shared';
-import { and, asc, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
-import type { Db } from '../db/client';
-import { quizCollaborators, quizEditClients, quizzes, users } from '../db/schema';
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import type { Db, Tx } from '../db/client';
+import { media, quizCollaborators, quizEditClients, quizzes, users } from '../db/schema';
+import { isMediaId, mediaStatuses } from '../media/statuses';
 
 export type QuizError = 'NOT_FOUND' | 'FORBIDDEN';
 
@@ -72,9 +74,13 @@ function toSummary(
   };
 }
 
-function isPlayable(doc: QuizDoc): boolean {
-  // Media statuses join the check once quizzes can contain uploads.
-  return validateForPlay(doc).errors.length === 0;
+function isPlayable(doc: QuizDoc, media: Readonly<Record<string, MediaStatus>>): boolean {
+  return validateForPlay(doc, media).errors.length === 0;
+}
+
+/** Whether the quiz can be played with its files as they are now. */
+async function checkPlayable(db: Db | Tx, doc: QuizDoc): Promise<boolean> {
+  return isPlayable(doc, await mediaStatuses(db, docMediaIds(doc)));
 }
 
 /** Quizzes, their authors and edits; every method checks the caller's rights itself. */
@@ -108,7 +114,7 @@ export class QuizService {
         title,
         doc,
         schemaVersion: QUIZ_SCHEMA_VERSION,
-        playable: isPlayable(doc),
+        playable: await checkPlayable(this.db, doc),
         createdAt: now,
         updatedAt: now,
       })
@@ -206,7 +212,8 @@ export class QuizService {
         description: row.description,
         doc: QuizDoc.parse(row.doc),
       };
-      const { quiz, applied } = applyOpsLenient(current, ops);
+      const permitted = await this.withPermittedMedia(tx, quizId, row.ownerId, current.doc, ops);
+      const { quiz, applied } = applyOpsLenient(current, permitted);
       // Ops keep the document valid by construction; this guards the stored data anyway.
       if (!QuizDoc.safeParse(quiz.doc).success) return { kind: 'refused', code: 'INVALID_PAYLOAD' };
 
@@ -219,7 +226,7 @@ export class QuizService {
           description: quiz.description,
           doc: quiz.doc,
           version,
-          playable: isPlayable(quiz.doc),
+          playable: await checkPlayable(tx, quiz.doc),
           updatedAt: now,
         })
         .where(eq(quizzes.id, quizId));
@@ -232,6 +239,48 @@ export class QuizService {
         });
       return { kind: 'applied', version, applied };
     });
+  }
+
+  /** The document for one of the quiz's authors (e.g. to list the files it uses). */
+  async docForAuthor(
+    quizId: string,
+    userId: string,
+  ): Promise<{ ok: true; doc: QuizDoc } | { ok: false; code: QuizError }> {
+    const [row] = await this.db
+      .select({ ownerId: quizzes.ownerId, doc: quizzes.doc })
+      .from(quizzes)
+      .where(and(eq(quizzes.id, quizId), isNull(quizzes.deletedAt)));
+    if (!row) return { ok: false, code: 'NOT_FOUND' };
+    if (row.ownerId !== userId && !(await this.isCollaborator(this.db, quizId, userId))) {
+      return { ok: false, code: 'FORBIDDEN' };
+    }
+    return { ok: true, doc: QuizDoc.parse(row.doc) };
+  }
+
+  /**
+   * A file finished processing (or failed): quizzes using it may have become playable (or
+   * not). Not an edit, so neither version nor `updatedAt` change.
+   */
+  async refreshPlayable(mediaId: string): Promise<void> {
+    if (!isMediaId(mediaId)) return;
+    const rows = await this.db
+      .select({ id: quizzes.id })
+      .from(quizzes)
+      .where(and(isNull(quizzes.deletedAt), sql`${quizzes.doc}::text like ${`%${mediaId}%`}`));
+    for (const { id } of rows) {
+      await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ doc: quizzes.doc, playable: quizzes.playable })
+          .from(quizzes)
+          .where(eq(quizzes.id, id))
+          .for('update');
+        if (!row) return;
+        const playable = await checkPlayable(tx, QuizDoc.parse(row.doc));
+        if (playable !== row.playable) {
+          await tx.update(quizzes).set({ playable }).where(eq(quizzes.id, id));
+        }
+      });
+    }
   }
 
   /** Soft delete; only the owner may. */
@@ -302,8 +351,46 @@ export class QuizService {
     return row?.ownerId ?? null;
   }
 
-  private async isCollaborator(tx: Tx, quizId: string, userId: string): Promise<boolean> {
-    const [row] = await tx
+  /**
+   * Ops may bring in files of the quiz's authors only (or files the quiz uses already). Media
+   * IDs appear in the URLs players get, so without this anyone could put a file they saw in a
+   * game into their own quiz and look at it unobscured. Other ops are skipped like conflicts.
+   */
+  private async withPermittedMedia(
+    tx: Tx,
+    quizId: string,
+    ownerId: string,
+    doc: QuizDoc,
+    ops: readonly QuizOp[],
+  ): Promise<QuizOp[]> {
+    const known = docMediaIds(doc);
+    const wanted = new Set<string>();
+    for (const op of ops) for (const id of opMediaIds(op)) if (!known.has(id)) wanted.add(id);
+    if (wanted.size === 0) return [...ops];
+
+    const allowed = new Set(known);
+    const candidates = [...wanted].filter(isMediaId);
+    if (candidates.length > 0) {
+      const authors = tx
+        .select({ id: quizCollaborators.userId })
+        .from(quizCollaborators)
+        .where(eq(quizCollaborators.quizId, quizId));
+      const rows = await tx
+        .select({ id: media.id })
+        .from(media)
+        .where(
+          and(
+            inArray(media.id, candidates),
+            or(eq(media.ownerId, ownerId), inArray(media.ownerId, authors)),
+          ),
+        );
+      for (const row of rows) allowed.add(row.id);
+    }
+    return ops.filter((op) => [...opMediaIds(op)].every((id) => allowed.has(id)));
+  }
+
+  private async isCollaborator(db: Db | Tx, quizId: string, userId: string): Promise<boolean> {
+    const [row] = await db
       .select({ userId: quizCollaborators.userId })
       .from(quizCollaborators)
       .where(and(eq(quizCollaborators.quizId, quizId), eq(quizCollaborators.userId, userId)));

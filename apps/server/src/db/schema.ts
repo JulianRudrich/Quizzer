@@ -2,6 +2,7 @@ import type { GameState } from '@quizzer/engine';
 import type { QuizDoc } from '@quizzer/shared';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -192,7 +193,61 @@ export const gamePlayers = pgTable(
   ],
 );
 
+export const MEDIA_KINDS = ['image', 'audio', 'video'] as const;
+export const MEDIA_STATUSES = ['processing', 'ready', 'failed'] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+export type MediaStatusValue = (typeof MEDIA_STATUSES)[number];
+
+/** A processed file on disk: `<MEDIA_DIR>/<media id>/<file>`. */
+export interface MediaFile {
+  file: string;
+  mime: string;
+  bytes: number;
+}
+
+/** Variants by name: `main` (what is played or shown), `thumb`, `poster` (videos). */
+export type MediaVariants = Partial<Record<'main' | 'thumb' | 'poster', MediaFile>>;
+
+/**
+ * An uploaded file. The upload is checked and probed right away and processed in the
+ * background (status `processing`); only processed variants are kept, never the original.
+ */
+export const media = pgTable(
+  'media',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: MEDIA_KINDS }).notNull(),
+    status: text('status', { enum: MEDIA_STATUSES }).notNull(),
+    /** File name as uploaded; shown in the editor only, never to players. */
+    name: text('name').notNull().default(''),
+    /** Type of the upload, detected from its content. */
+    sourceMime: text('source_mime').notNull(),
+    /** SHA-256 of the upload (hex): the same file uploaded again by its owner is reused. */
+    sha256: text('sha256').notNull(),
+    /** Bytes on disk (the upload while processing, then the variants); counts for the quota. */
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    durationMs: integer('duration_ms'),
+    width: integer('width'),
+    height: integer('height'),
+    variants: jsonb('variants').$type<MediaVariants>().notNull().default({}),
+    /** Why processing failed (for the editor). */
+    error: text('error'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('media_owner_sha256_idx').on(t.ownerId, t.sha256),
+    index('media_status_idx').on(t.status),
+    check('media_kind_check', sql`kind in ('image', 'audio', 'video')`),
+    check('media_status_check', sql`status in ('processing', 'ready', 'failed')`),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type QuizRow = typeof quizzes.$inferSelect;
 export type GameRow = typeof games.$inferSelect;
+export type MediaRow = typeof media.$inferSelect;

@@ -53,6 +53,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The media tests process real files with ffmpeg/ffprobe.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -99,6 +103,7 @@ jobs:
             -e PUBLIC_URL=https://quiz.example.com \
             -e DISCORD_CLIENT_ID=ci -e DISCORD_CLIENT_SECRET=ci \
             -e DISCORD_GUILD_ID=123456789012345678 \
+            -e MEDIA_SIGNING_SECRET=ci-media-signing-secret-0123456789abcdef \
             quizzer:ci
           timeout 60 bash -c 'until curl -fsS http://localhost:3000/api/health >/dev/null 2>&1; do sleep 1; done'
 
@@ -111,6 +116,10 @@ jobs:
             -H 'Content-Type: application/json' -d '{"name":"x"}' \
             http://localhost:3000/api/auth/dev-login)
           test "$status" = 404
+          # Media links need a valid signature.
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/m/x/main)
+          test "$status" = 403
+          docker exec app ffprobe -version >/dev/null
           test "$(docker inspect --format '{{ .Config.User }}' quizzer:ci)" = node
 
       - name: Container logs

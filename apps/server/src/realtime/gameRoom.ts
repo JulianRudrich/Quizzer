@@ -14,6 +14,7 @@ import {
 import type { Ack, GameCmdPayload, GameCmdResult, GameJoinResult, GameRole } from '@quizzer/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GameService, GameSnapshot, StoredGame } from '../games/service';
+import { type MediaSigner, SignedUrlCache } from '../media/signing';
 import type { GameClock } from './clock';
 import type { AppSocket } from './io';
 
@@ -32,6 +33,8 @@ interface Member {
 export interface GameRoomDeps {
   games: GameService;
   clock: GameClock;
+  /** Signs the media URLs in views. */
+  signer: MediaSigner;
   log: FastifyBaseLogger;
   /**
    * The room closed itself (an ended game nobody looks at any more); `saved` settles once its
@@ -68,6 +71,7 @@ export class GameRoom {
   readonly quizId: string | null;
   private quizTitle: string;
   private readonly session: GameSession;
+  private readonly urls: SignedUrlCache;
   /** Counts changes; clients drop views older than the one they have. */
   private rev: number;
   /** socketId → member */
@@ -93,7 +97,8 @@ export class GameRoom {
     this.rev = stored.rev;
     // After a restart nobody is connected yet: players get a fresh grace period.
     const state = restoreGame(stored.state, stored.quiz, deps.clock.now());
-    this.session = new GameSession({ state, quiz: stored.quiz });
+    this.session = new GameSession({ state, quiz: stored.quiz, media: stored.media });
+    this.urls = new SignedUrlCache(deps.signer, () => deps.clock.now());
     this.scheduleDeadline();
   }
 
@@ -274,6 +279,7 @@ export class GameRoom {
     if (quiz === null) return null;
     if (!quiz.ok) return { ok: false, code: 'NOT_PLAYABLE' };
     this.session.quiz = quiz.doc;
+    this.session.media = quiz.media;
     this.quizTitle = quiz.title;
     this.quizRefreshed = true;
     return null;
@@ -313,8 +319,7 @@ export class GameRoom {
     return {
       quiz: this.session.quiz,
       media: this.session.media,
-      // Signed URLs follow with the media pipeline.
-      mediaUrl: (mediaId, variant) => `/m/${mediaId}/${variant}`,
+      mediaUrl: (mediaId, variant) => this.urls.get(mediaId, variant),
     };
   }
 

@@ -2,28 +2,32 @@ import {
   CollaboratorsResponse,
   CreateQuizBody,
   CreateQuizResponse,
+  docMediaIds,
   QuizListResponse,
+  QuizMediaResponse,
   UserListResponse,
 } from '@quizzer/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireUser } from '../auth/plugin';
 import { HttpError } from '../http/httpError';
+import type { MediaService } from '../media/service';
 import type { CollaboratorResult, QuizError, QuizService } from '../quizzes/service';
 import type { QuizEditorHub } from '../realtime/quizEditor';
 
 export interface QuizRoutesOptions {
   quizzes: QuizService;
   editor: QuizEditorHub;
+  media: MediaService;
 }
 
 const QuizParams = z.object({ id: z.uuid() });
 const CollaboratorParams = z.object({ id: z.uuid(), userId: z.uuid() });
 
-function quizError(code: QuizError): HttpError {
+function quizError(code: QuizError, forbidden = 'Only the owner may do this'): HttpError {
   return code === 'NOT_FOUND'
     ? new HttpError(404, 'NOT_FOUND', 'Quiz not found')
-    : new HttpError(403, 'FORBIDDEN', 'Only the owner may do this');
+    : new HttpError(403, 'FORBIDDEN', forbidden);
 }
 
 function collaborators(result: CollaboratorResult) {
@@ -40,7 +44,7 @@ function collaborators(result: CollaboratorResult) {
 
 export const quizRoutes: FastifyPluginAsyncZod<QuizRoutesOptions> = async (
   app,
-  { quizzes, editor },
+  { quizzes, editor, media },
 ) => {
   app.get('/quizzes', { schema: { response: { 200: QuizListResponse } } }, async (request) => ({
     quizzes: await quizzes.list(requireUser(request).id),
@@ -61,6 +65,17 @@ export const quizRoutes: FastifyPluginAsyncZod<QuizRoutesOptions> = async (
     await editor.quizDeleted(request.params.id);
     return reply.code(204).send();
   });
+
+  /** The files the quiz uses, with signed URLs (authors only; the editor polls while processing). */
+  app.get(
+    '/quizzes/:id/media',
+    { schema: { params: QuizParams, response: { 200: QuizMediaResponse } } },
+    async (request) => {
+      const quiz = await quizzes.docForAuthor(request.params.id, requireUser(request).id);
+      if (!quiz.ok) throw quizError(quiz.code, 'Only authors may do this');
+      return { media: await media.list(docMediaIds(quiz.doc)) };
+    },
+  );
 
   app.put(
     '/quizzes/:id/collaborators/:userId',

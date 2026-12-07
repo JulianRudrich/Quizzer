@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { MeResponse } from '@quizzer/shared';
 import { type App, type AppDeps, buildApp } from '../src/app';
 import { createDatabase, type Database } from '../src/db/client';
@@ -10,11 +12,15 @@ export const DISCORD_ENV = {
   DISCORD_GUILD_ID: '987654321098765432',
 } as const;
 
+/** Media files of the test run (wiped by the global setup). */
+export const TEST_MEDIA_DIR = join(tmpdir(), 'quizzer-test-media');
+
 export function testEnv(overrides: Record<string, string> = {}): Env {
   return parseEnv({
     NODE_ENV: 'test',
     DATABASE_URL: TEST_DATABASE_URL,
     PUBLIC_URL: 'http://localhost:5173',
+    MEDIA_DIR: TEST_MEDIA_DIR,
     ...overrides,
   });
 }
@@ -90,6 +96,9 @@ export interface FakeDiscordOptions {
   member?: Record<string, unknown> | null;
   tokenStatus?: number;
 }
+
+/** Satisfies the length check of MEDIA_SIGNING_SECRET (required in production). */
+export const TEST_MEDIA_SECRET = 'test-media-signing-secret-0123456789abcdef';
 
 export const FAKE_DISCORD_USER_ID = '123456789012345678';
 

@@ -46,6 +46,15 @@ export const EnvSchema = z
     /** Password-less login by name for local development and e2e tests. Refused in production. */
     DEV_LOGIN: boolFromString.default(false),
     SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+
+    /** Uploaded and processed media files (a volume in production). */
+    MEDIA_DIR: z.string().min(1).default('./data/media'),
+    /** Key for signed media URLs; at least 32 characters. Required in production. */
+    MEDIA_SIGNING_SECRET: z.string().min(32).optional(),
+    /** Storage per user for processed media, in MB. */
+    MEDIA_QUOTA_MB: z.coerce.number().int().min(1).default(3072),
+    FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+    FFPROBE_PATH: z.string().min(1).default('ffprobe'),
   })
   .superRefine((env, ctx) => {
     const discordValues = [env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET, env.DISCORD_GUILD_ID];
@@ -70,6 +79,13 @@ export const EnvSchema = z
           code: 'custom',
           path: ['DEV_LOGIN'],
           message: 'must not be enabled in production',
+        });
+      }
+      if (env.MEDIA_SIGNING_SECRET === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MEDIA_SIGNING_SECRET'],
+          message: 'must be set in production',
         });
       }
     }
@@ -107,6 +123,14 @@ export function discordSettings(env: Env): DiscordSettings | null {
     guildId: env.DISCORD_GUILD_ID,
     redirectUri: new URL('/api/auth/discord/callback', env.PUBLIC_URL).toString(),
   };
+}
+
+/**
+ * Key for signed media URLs. Development and tests may run without one: they get a fixed key,
+ * so signed URLs survive restarts of the dev server.
+ */
+export function mediaSigningSecret(env: Env): string {
+  return env.MEDIA_SIGNING_SECRET ?? 'development-only-media-signing-key-not-secret';
 }
 
 export function devLoginEnabled(env: Env): boolean {
