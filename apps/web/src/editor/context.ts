@@ -1,12 +1,15 @@
 import type { EditorFocus, EditorPresence, UserDto, UserRef } from '@quizzer/shared';
 import { createContext, useContext, useMemo } from 'react';
 import { useStore } from 'zustand';
+import type { MediaUiStore } from './media';
 import { focusKey } from './presence';
 import type { EditorState, QuizEditorSession } from './session';
 
 export interface EditorContextValue {
   session: QuizEditorSession;
   user: UserDto;
+  /** Uploads of this editor. */
+  media: MediaUiStore;
 }
 
 export const EditorContext = createContext<EditorContextValue | null>(null);

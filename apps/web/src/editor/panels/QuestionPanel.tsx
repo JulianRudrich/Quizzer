@@ -5,7 +5,9 @@ import { de } from '../../i18n/de';
 import { locateQuestion } from '../actions';
 import { useEditor, useOthersOn } from '../context';
 import { categoryLabel, roundLabel } from '../labels';
+import { useQuizMedia } from '../media';
 import { names } from '../presence';
+import { SideMedia } from './MediaSlots';
 import styles from './Panel.module.css';
 
 type QuestionPatch = Omit<Extract<QuizOp, { type: 'setQuestion' }>, 'type' | 'questionId'>;
@@ -13,6 +15,7 @@ type QuestionPatch = Omit<Extract<QuizOp, { type: 'setQuestion' }>, 'type' | 'qu
 export function QuestionPanel({ doc, questionId }: { doc: QuizDoc; questionId: string | null }) {
   const { session } = useEditor();
   const others = useOthersOn({ kind: 'question', id: questionId ?? '' });
+  const { byId: files } = useQuizMedia();
   const location = questionId ? locateQuestion(doc, questionId) : null;
   if (!location) return <p className={styles.muted}>{de.editor.question.none}</p>;
 
@@ -39,6 +42,7 @@ export function QuestionPanel({ doc, questionId }: { doc: QuizDoc; questionId: s
         onFocus={focus}
         onValue={(text) => set({ prompt: { text } })}
       />
+      <SideMedia questionId={question.id} side="prompt" value={question.prompt} files={files} />
       <TextArea
         label={de.editor.question.answer}
         value={question.answer.text}
@@ -46,6 +50,7 @@ export function QuestionPanel({ doc, questionId }: { doc: QuizDoc; questionId: s
         onFocus={focus}
         onValue={(text) => set({ answer: { text } })}
       />
+      <SideMedia questionId={question.id} side="answer" value={question.answer} files={files} />
       <TextArea
         label={de.editor.question.notes}
         hint={de.editor.question.notesHint}

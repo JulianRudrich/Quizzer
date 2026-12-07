@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // The e2e suite runs against the production build: the Fastify server serves the built SPA
@@ -38,6 +40,8 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       DEV_LOGIN: 'true',
       WEB_DIST_DIR: 'dist',
+      // Uploads land outside the repository; the server converts them with ffmpeg.
+      MEDIA_DIR: join(tmpdir(), 'quizzer-e2e-media'),
     },
   },
 });

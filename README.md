@@ -20,13 +20,15 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M3          | Quiz-Editor mit Co-Autoren                                                | ✅     |
 | M4          | Live-Spiel: Lobby, Brett, Buzzer, Host-Steuerung, Siegerehrung            | ✅     |
 | M5          | Team-Modus im Browser                                                     | ✅     |
-| M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ⏳     |
-| M7–M12      | Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung           | –      |
+| M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ✅     |
+| M7          | Clips für alle synchron, Bild-Zoom, Soundeffekte                          | ⏳     |
+| M8–M12      | Import, Statistiken, YouTube, Webcams, Härtung                            | –      |
 
 ## Ein Abend
 
-1. Quiz anlegen und im Editor füllen (allein oder mit Co-Autoren). Sobald eine Frage Inhalt
-   hat, ist es **spielbereit**.
+1. Quiz anlegen und im Editor füllen (allein oder mit Co-Autoren), auch mit Bildern, Audio und
+   Video zu Frage oder Antwort. Sobald eine Frage Inhalt hat und alle Dateien verarbeitet sind,
+   ist es **spielbereit**.
 2. Auf der Übersicht **Lobby öffnen**: Es gibt einen Code wie `K7QM2X` und den Link
    `/play/K7QM2X` zum Teilen im Discord.
 3. Die anderen treten per Code, Link oder über „Offene Spiele“ bei (bis zur Höchstzahl des
@@ -50,8 +52,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 
 ## Loslegen
 
-Voraussetzungen: Node.js ≥ 22 (empfohlen 24, siehe `.nvmrc`), pnpm 10 über Corepack und
-Docker für die lokale Datenbank (PostgreSQL 17 inkl. Testdatenbank).
+Voraussetzungen: Node.js ≥ 22 (empfohlen 24, siehe `.nvmrc`), pnpm 10 über Corepack,
+Docker für die lokale Datenbank (PostgreSQL 17 inkl. Testdatenbank) und `ffmpeg`/`ffprobe`
+im `PATH` für Audio und Video (z. B. `brew install ffmpeg` oder `apt install ffmpeg`).
 
 ```bash
 corepack enable
@@ -108,7 +111,7 @@ Die Server-Tests laufen gegen eine echte Datenbank (`quizzer_test`, Adresse übe
 
 ```
 apps/
-  server/    Fastify-API: Auth, Quizze, Live-Editor und Live-Spiele über Socket.IO, später Medien
+  server/    Fastify-API: Auth, Quizze, Medien, Live-Editor und Live-Spiele über Socket.IO
   web/       React-SPA im „Bernstein“-Design (Editor, Spiel), Playwright-Tests unter e2e/
 packages/
   shared/    zod-Schemas: Quiz-Modell und Ops, Spielkommandos, REST- und Socket-Protokoll

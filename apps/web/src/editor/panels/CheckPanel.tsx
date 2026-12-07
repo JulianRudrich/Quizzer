@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { de } from '../../i18n/de';
 import { cx } from '../../lib/cx';
 import { categoryLabel, roundLabel } from '../labels';
+import { useQuizMedia } from '../media';
 import styles from './Panel.module.css';
 
 const SHOWN = 12;
@@ -42,8 +43,16 @@ export function CheckPanel({
   doc: QuizDoc;
   onShow: (questionId: string) => void;
 }) {
-  const check = useMemo(() => validateForPlay(doc), [doc]);
+  const media = useQuizMedia();
+  const check = useMemo(() => validateForPlay(doc, media.statuses), [doc, media.statuses]);
   const playable = check.errors.length === 0;
+  if (media.loading) {
+    return (
+      <p className={styles.muted} aria-busy="true">
+        {de.editor.check.mediaLoading}
+      </p>
+    );
+  }
   return (
     <div>
       <p className={cx(styles.verdict, playable ? styles.ok : styles.bad)}>

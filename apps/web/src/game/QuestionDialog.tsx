@@ -1,4 +1,4 @@
-import type { GameView, ViewQuestion } from '@quizzer/engine';
+import type { GameView, ViewQuestion, ViewSide } from '@quizzer/engine';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { de } from '../i18n/de';
@@ -7,6 +7,7 @@ import { useBusy, useGame, useServerNow, useView } from './context';
 import { formatDelta } from './format';
 import { UndoButton } from './HostBar';
 import styles from './QuestionDialog.module.css';
+import { ClipName, QuestionMedia } from './QuestionMedia';
 
 function contestantName(view: GameView, contestantId: string | null): string {
   return view.contestants.find((c) => c.id === contestantId)?.name ?? '';
@@ -24,6 +25,25 @@ function answererName(view: GameView, contestantId: string | null, playerId: str
   return player || contestant;
 }
 
+/** A side's text; sides with only an image or a clip need no "(ohne Text)". */
+function sideText(side: ViewSide): string {
+  const text = side.text.trim();
+  if (text) return text;
+  return side.image || side.clip ? '' : de.game.question.empty;
+}
+
+function promptText(question: ViewQuestion): string {
+  return sideText(question.prompt);
+}
+
+/** Whether a side shows a picture (an image, or a video the viewer plays). */
+function hasPicture(side: ViewSide | null, host: boolean): boolean {
+  if (!side) return false;
+  if (side.image) return true;
+  // Until clips play for everyone, only the host has a player.
+  return host && side.clip?.kind === 'video' && !side.clip.hideVideo;
+}
+
 function statusText(view: GameView, question: ViewQuestion): string {
   const t = de.game.question;
   if (question.answerTimer?.expired) return view.role === 'host' ? t.timeUpHost : t.timeUp;
@@ -35,6 +55,25 @@ function statusText(view: GameView, question: ViewQuestion): string {
     return t.buzzed(player || contestant);
   }
   return question.by ? t.turnOf(contestantName(view, question.by)) : t.nobody;
+}
+
+/** The answer as only hosts see it before the reveal: text, a small image, the clip named. */
+function AnswerPreview({ side }: { side: ViewSide }) {
+  const t = de.game.question;
+  return (
+    <div className={styles.hostAnswer}>
+      <div className={styles.hostAnswerText}>
+        <span className={styles.hostLabel}>{t.hostAnswer}</span>
+        {sideText(side)}
+        {side.clip && (
+          <span className={styles.hostClip}>
+            <ClipName clip={side.clip} /> {t.clipWithAnswer}
+          </span>
+        )}
+      </div>
+      {side.image && <img className={styles.hostImage} src={side.image.url} alt={t.answerImage} />}
+    </div>
+  );
 }
 
 /** The running countdown: the answer timer, or the buzzer window. */
@@ -72,9 +111,12 @@ export function QuestionDialog() {
   useEffect(() => dialog.current?.focus(), []);
   const question = view.question;
   if (!question) return null;
+  const host = view.role === 'host';
   const answer = question.answer;
-  const hostAnswer = view.role === 'host' && view.question ? view.question.answer : null;
+  const hostAnswer = host && view.question ? view.question.answer : null;
   const revealed = question.revealed && answer !== null;
+  // Pictures of question and answer side by side, so that both fit on the screen.
+  const paired = revealed && hasPicture(question.prompt, host) && hasPicture(answer, host);
   const category =
     question.categoryName.trim() || de.editor.board.categoryFallback(question.categoryIndex + 1);
 
@@ -82,7 +124,7 @@ export function QuestionDialog() {
     <div className={styles.backdrop}>
       <section
         ref={dialog}
-        className={cx(styles.dialog, revealed && styles.revealed)}
+        className={cx(styles.dialog, host && styles.host, revealed && styles.revealed)}
         role="dialog"
         aria-modal="true"
         aria-labelledby="question-meta"
@@ -92,18 +134,30 @@ export function QuestionDialog() {
         <p className={styles.meta} id="question-meta">
           {de.game.question.meta(category, question.points)}
         </p>
-        <p className={styles.prompt}>{question.prompt.text.trim() || de.game.question.empty}</p>
-        {revealed && (
-          <p className={styles.answer} aria-label={de.game.question.answer}>
-            {answer.text.trim() || de.game.question.empty}
-          </p>
-        )}
-        {!revealed && hostAnswer && (
-          <p className={styles.hostAnswer}>
-            <span className={styles.hostLabel}>{de.game.question.hostAnswer}</span>
-            {hostAnswer.text.trim() || de.game.question.empty}
-          </p>
-        )}
+        {promptText(question) && <p className={styles.prompt}>{promptText(question)}</p>}
+        {/* One stable tree for before and after the reveal, so a playing clip keeps playing. */}
+        <div className={cx(styles.stage, paired && styles.paired)}>
+          <QuestionMedia
+            side={question.prompt}
+            imageLabel={de.game.question.promptImage}
+            host={host}
+            className={styles.promptMedia}
+          />
+          {revealed && sideText(answer) && (
+            <p className={styles.answer} aria-label={de.game.question.answer}>
+              {sideText(answer)}
+            </p>
+          )}
+          {revealed && (
+            <QuestionMedia
+              side={answer}
+              imageLabel={de.game.question.answerImage}
+              host={host}
+              className={styles.answerMedia}
+            />
+          )}
+        </div>
+        {!revealed && hostAnswer && <AnswerPreview side={hostAnswer} />}
         <p className={styles.status} role="status">
           {statusText(view, question)}
         </p>

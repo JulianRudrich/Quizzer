@@ -108,6 +108,50 @@
   color: var(--bone-dim);
 }
 
+/* Media of both sides and the answer. Stacked: question media, answer, answer media.
+   Paired: the answer on top, then the pictures of question and answer side by side. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Hosts also see the answer and their controls: the picture gets less room. */
+.host .stage {
+  --media-height: min(30dvh, 360px);
+}
+
+.revealed .stage {
+  --media-height: min(32dvh, 320px);
+}
+
+.paired {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'answer answer'
+    'prompt reveal';
+  column-gap: clamp(14px, 2.4vw, 24px);
+  align-items: center;
+}
+
+.paired .answer {
+  grid-area: answer;
+}
+
+.paired .promptMedia {
+  grid-area: prompt;
+}
+
+.paired .answerMedia {
+  grid-area: reveal;
+}
+
+@media (max-width: 560px) {
+  .paired {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'answer' 'prompt' 'reveal';
+  }
+}
+
 .answer {
   font: 800 clamp(32px, 5.4vw, 64px) / 1.06 var(--font-display);
   letter-spacing: -0.025em;
@@ -138,11 +182,34 @@
 }
 
 .hostAnswer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin: -6px auto 22px;
   font: 700 clamp(18px, 2vw, 22px) / 1.35 var(--font-display);
   color: var(--amber-100);
   background: rgba(255, 181, 60, 0.07);
   border: 1px dashed rgba(255, 207, 107, 0.5);
+}
+
+.hostAnswerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.hostClip {
+  display: block;
+  margin-top: 6px;
+  font: 500 14px/1.45 var(--font-ui);
+  color: var(--bone-dim);
+}
+
+.hostImage {
+  flex: none;
+  max-width: 40%;
+  max-height: 88px;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.18);
 }
 
 .notes {

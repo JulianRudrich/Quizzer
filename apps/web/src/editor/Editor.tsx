@@ -12,6 +12,7 @@ import { cx } from '../lib/cx';
 import { connectSocket, getSocket } from '../realtime/socket';
 import { EditorContext, useEditor, useEditorState, useOthers } from './context';
 import styles from './Editor.module.css';
+import { createMediaStore } from './media';
 import { names, presenceColor } from './presence';
 import { type EditorProblem, QuizEditorSession } from './session';
 import { Workspace } from './Workspace';
@@ -19,12 +20,13 @@ import { Workspace } from './Workspace';
 /** The live editor of one quiz; remounted (`key`) for another quiz. */
 export function Editor({ quizId, user }: { quizId: string; user: UserDto }) {
   const [session] = useState(() => new QuizEditorSession(getSocket(), quizId));
+  const [media] = useState(createMediaStore);
   useEffect(() => {
     connectSocket();
     session.start();
     return () => session.dispose();
   }, [session]);
-  const context = useMemo(() => ({ session, user }), [session, user]);
+  const context = useMemo(() => ({ session, user, media }), [session, user, media]);
 
   return (
     <EditorContext value={context}>

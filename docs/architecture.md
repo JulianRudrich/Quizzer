@@ -170,3 +170,59 @@ deshalb auch im Fragedialog.
 Sichten aus der echten Engine, dazu ein Playwright-Test mit Host und zwei Spielern in
 getrennten Browsern: Quiz schreiben, Lobby, Falsch, Buzzer, Rückgängig, Aufdecken, Richtig,
 Siegerehrung, Spielende.
+
+## Medien (`apps/server/src/media`, `apps/web/src/editor/media.ts`)
+
+**Hochladen:** `POST /api/media` mit der Datei als Rohdaten (ihr Content-Type, der Name
+URL-kodiert im Header `x-file-name`). Der Server
+
+- schreibt den Datenstrom in eine Temp-Datei und berechnet dabei SHA-256: Lädt jemand dieselbe
+  Datei noch einmal hoch, bekommt er die vorhandene zurück,
+- erkennt den Typ am Inhalt (`file-type`, Allowlist; Endung und Content-Type zählen nicht) und
+  liest Maße bzw. Dauer (sharp, ffprobe),
+- prüft die Grenzen (`MEDIA_LIMITS`: Bild 15 MB, Audio 30 MB und 30 min, Video 300 MB und
+  15 min) und das Kontingent pro Person (`MEDIA_QUOTA_MB`, in einer Transaktion unter einer
+  Advisory-Lock, damit parallele Uploads es nicht überschreiten),
+- antwortet sofort mit `status: 'processing'` und verarbeitet die Datei in einer seriellen
+  Warteschlange:
+  - **Bilder:** gedreht nach EXIF, WebP bis 1920 px (`main`) und 320 px (`thumb`).
+  - **Audio:** MP3 und AAC werden nur umverpackt, alles andere wird AAC mit 192 kbit/s (`.m4a`).
+  - **Video:** H.264 (yuv420p, bis 1920 px) wird nur umverpackt, sonst H.264 (CRF 23, höchstens
+    1280 px); Ton AAC, `+faststart`, dazu `poster` und `thumb` aus einem Einzelbild.
+  - Immer ohne Metadaten, Kapitel und Untertitel (`-map_metadata -1 -map_chapters -1 -sn -dn`),
+    ffmpeg mit Argument-Array, Zeitlimit und Abbruch beim Herunterfahren. Das Original wird
+    danach gelöscht; gezählt wird der Platz der fertigen Varianten.
+- verarbeitet nach einem Neustart, was noch `processing` ist. Fehlgeschlagene Dateien
+  (`PROCESSING_FAILED`, `MEDIA_TOO_LONG`, `UPLOAD_LOST`) gelten als neu, wenn man sie noch
+  einmal hochlädt.
+
+**Ausliefern** nur über signierte Links `/m/{id}/{variant}?e={Ablauf}&s={HMAC-SHA256}`
+(`MEDIA_SIGNING_SECRET`, Vergleich mit `timingSafeEqual`, Ablauf auf volle Stunden gerundet):
+Range-Anfragen (206/416, `If-Range`), ETag und 304, `Cache-Control: private, immutable` bis
+zum Ablauf, `nosniff`, `Cross-Origin-Resource-Policy: same-origin`. Links für den Editor gibt
+`GET /api/quizzes/:id/media` nur Autoren. Im Spiel signiert der Spielraum und hält die Links
+pro Spiel (mindestens 6 h gültig), damit `src` stabil bleibt; sie stehen nur in Sichten, die
+das Medium zeigen dürfen.
+
+**Rechte und Spielbereitschaft:** Ops dürfen nur Medien des Besitzers oder seiner Co-Autoren
+ins Quiz bringen (oder solche, die schon darin stehen); andere IDs verwirft der Server wie
+einen Konflikt. `validateForPlay(doc, mediaStatuses)` verlangt fertige Dateien passender Art
+und Clip-Bereiche innerhalb der Dauer. Wird eine Datei fertig oder schlägt fehl, rechnet der
+Server `playable` aller Quizze neu, die sie verwenden.
+
+**Editor:** Jede Seite einer Frage hat einen Platz für ein Bild und einen für einen Clip
+(Audio oder Video): Datei wählen oder hineinziehen, Fortschritt per XHR, danach steht die Datei
+sofort in der Frage (`setQuestion`). Solange etwas verarbeitet wird, fragt der Editor die
+Dateiliste alle 2 s ab. Clips bekommen Start und Ende (z. B. `1:05,5`) mit „aktuelle Position
+übernehmen“ und Vorschau des Ausschnitts, Videos optional „nur Ton“. Die Prüfung im Editor
+berücksichtigt den Zustand der Dateien.
+
+**Im Spiel** sehen alle die Bilder der offenen Frage, die der Antwort erst nach dem Aufdecken
+(dann Frage- und Antwortbild nebeneinander). Hosts sehen das Antwortbild vorab klein. Clips
+spielt bis M7 der Host in seinem Browser ab (z. B. über die Bildschirmübertragung in Discord),
+im gewählten Ausschnitt; Spieler sehen einen Hinweis.
+
+**Tests:** Server-Tests mit echten Dateien aus ffmpeg (Bild mit EXIF-Drehung, WAV, MP3 mit
+ID3-Tag, H.264 und MPEG-4), Range und Signaturen, Kontingent, Rechte in Ops, Spielbereitschaft
+und Links im Spiel; Web-Tests für Upload, Prüfung, Clip-Bereich und Spieldialog; ein
+Playwright-Test lädt Bild und Ton hoch und spielt die Frage mit einem zweiten Browser.

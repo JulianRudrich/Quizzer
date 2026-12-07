@@ -11,6 +11,20 @@ import { useEditor, useOthersOn } from './context';
 import { categoryLabel } from './labels';
 import { busyStyle, OtherDots } from './Others';
 
+/** Media of a question (either side), as small icons on its tile. */
+function mediaOf(question: QuizQuestion): { icon: string; label: string }[] {
+  const sides = [question.prompt, question.answer];
+  const result: { icon: string; label: string }[] = [];
+  if (sides.some((side) => side.image)) result.push({ icon: '▣', label: de.editor.board.hasImage });
+  if (sides.some((side) => side.clip?.kind === 'audio')) {
+    result.push({ icon: '♪', label: de.editor.board.hasAudio });
+  }
+  if (sides.some((side) => side.clip && side.clip.kind !== 'audio')) {
+    result.push({ icon: '▶', label: de.editor.board.hasVideo });
+  }
+  return result;
+}
+
 const isPoints = (text: string) => /^\d{1,6}$/.test(text) && Number(text) <= QUIZ_LIMITS.points;
 
 /** The board of one round as on the game screen: categories on top, a row per points value. */
@@ -215,17 +229,33 @@ function Tile({
 }) {
   const others = useOthersOn({ kind: 'question', id: question.id });
   const prompt = question.prompt.text.trim();
+  const media = mediaOf(question);
+  const fallback = question.prompt.image
+    ? de.editor.board.imageOnly
+    : question.prompt.clip
+      ? de.editor.board.clipOnly
+      : de.editor.board.empty;
+  const empty = !prompt && !question.prompt.image && !question.prompt.clip;
   return (
     <button
       type="button"
-      className={cx(styles.tile, !prompt && styles.empty, others.length > 0 && styles.busy)}
+      className={cx(styles.tile, empty && styles.empty, others.length > 0 && styles.busy)}
       style={busyStyle(others)}
       aria-pressed={selected}
-      aria-label={label}
+      aria-label={[label, ...media.map((m) => m.label)].join(', ')}
       onClick={onSelect}
     >
       <span className={styles.tilePoints}>{points}</span>
-      <span className={styles.snippet}>{prompt || de.editor.board.empty}</span>
+      <span className={styles.snippet}>{prompt || fallback}</span>
+      {media.length > 0 && (
+        <span className={styles.mediaIcons} aria-hidden="true">
+          {media.map((m) => (
+            <span key={m.label} title={m.label}>
+              {m.icon}
+            </span>
+          ))}
+        </span>
+      )}
       {question.answer.text.trim() !== '' && (
         <span className={styles.answered} title={de.editor.board.answered}>
           ✓

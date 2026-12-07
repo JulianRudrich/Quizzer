@@ -1,6 +1,6 @@
 import type { GameView } from '@quizzer/engine';
 import type { HostCommand } from '@quizzer/shared';
-import { type Scenario, scenario } from '@quizzer/engine/testing';
+import { buildQuiz, type Scenario, scenario } from '@quizzer/engine/testing';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna } from '../editor/testing';
@@ -381,6 +381,65 @@ describe('game page', () => {
     expect(
       screen.getByText('Keine Verbindung zum Server – es geht weiter, sobald sie zurück ist.'),
     ).toBeTruthy();
+  });
+});
+
+describe('media in the question', () => {
+  // r0c0q1 («C:r0c0» für 200) of the media fixture: the question has an image and a video that
+  // only plays its sound, the answer an image and an audio clip.
+  const mediaGame = () =>
+    scenario({ quiz: buildQuiz({ media: true }) })
+      .join('anna', 'ben')
+      .start({ turn: 'anna' })
+      .open('r0c0q1');
+  const dialog = () => screen.getByRole('dialog', { name: '«C:r0c0» für 200' });
+
+  it('shows players the question media, and the answer media only after the reveal', async () => {
+    const game = mediaGame();
+    await openGame(game.playerView('ben'));
+    const image = within(dialog()).getByRole('img', { name: 'Bild zur Frage' });
+    expect(image.getAttribute('src')).toBe('/m/img-p-r0c0q1/main?s=sig');
+    expect(within(dialog()).getByText(/den der Host abspielt/).textContent).toBe(
+      '▶Video-Clip Zu dieser Frage gehört ein Clip, den der Host abspielt.',
+    );
+    // Players get no player until clips play for everyone.
+    expect(document.querySelector('audio, video')).toBeNull();
+    expect(within(dialog()).queryByRole('img', { name: 'Bild zur Antwort' })).toBeNull();
+
+    game.reveal();
+    await update(game.playerView('ben'));
+    expect(within(dialog()).getByLabelText('Antwort').textContent).toBe('«A:r0c0q1»');
+    const answerImage = within(dialog()).getByRole('img', { name: 'Bild zur Antwort' });
+    expect(answerImage.getAttribute('src')).toBe('/m/img-a-r0c0q1/main?s=sig');
+    expect(within(dialog()).getAllByText(/den der Host abspielt/)).toHaveLength(2);
+  });
+
+  it('gives the host players for the clips and a preview of the answer', async () => {
+    const game = mediaGame();
+    await openGame(game.hostView());
+    // The video plays only its sound.
+    const promptPlayer = within(dialog()).getByLabelText('Video-Clip');
+    expect(promptPlayer.tagName).toBe('AUDIO');
+    expect(promptPlayer.getAttribute('src')).toBe('/m/vid-p-r0c0q1/main?s=sig');
+    expect(
+      within(dialog()).getByRole('img', { name: 'Bild zur Antwort' }).getAttribute('src'),
+    ).toBe('/m/img-a-r0c0q1/main?s=sig');
+    expect(within(dialog()).getByText(/zur Antwort – erscheint beim Aufdecken/).textContent).toBe(
+      '♪Audio-Clip zur Antwort – erscheint beim Aufdecken.',
+    );
+
+    fireEvent.click(button('Antwort zeigen', dialog()));
+    await expectCommand(
+      { type: 'reveal' },
+      () => game.reveal(),
+      () => game.hostView(),
+    );
+    expect(within(dialog()).getByLabelText('Audio-Clip').getAttribute('src')).toBe(
+      '/m/aud-a-r0c0q1/main?s=sig',
+    );
+    expect(within(dialog()).queryByText(/erscheint beim Aufdecken/)).toBeNull();
+    // The question's clip keeps playing through the reveal: same element, not a new one.
+    expect(within(dialog()).getByLabelText('Video-Clip')).toBe(promptPlayer);
   });
 });
 

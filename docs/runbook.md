@@ -4,7 +4,7 @@ Produktiv laufen vier Dinge auf einem kleinen VPS (z. B. Hetzner CX22, Ubuntu 24
 
 | Dienst     | Aufgabe                                                                   |
 | ---------- | ------------------------------------------------------------------------- |
-| `app`      | Node-Server: API, Websockets, die gebaute Web-App und später die Medien   |
+| `app`      | Node-Server: API, Websockets, die gebaute Web-App und die Medien          |
 | `postgres` | Datenbank, nur intern erreichbar                                          |
 | `caddy`    | HTTPS mit automatischem Let's-Encrypt-Zertifikat, Reverse Proxy auf `app` |
 | `coturn`   | kommt mit den Webcams (M11)                                               |
@@ -66,8 +66,12 @@ In `.env` setzen:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_GUILD_ID` | aus Schritt 1                                                               |
 | `ADMIN_DISCORD_IDS`                                              | deine Discord-ID                                                            |
 | `DEV_LOGIN`                                                      | leer lassen oder `false` (in Produktion verweigert die App sonst den Start) |
+| `MEDIA_SIGNING_SECRET`                                           | Pflicht, mindestens 32 Zeichen: `openssl rand -base64 48`                   |
+| `MEDIA_QUOTA_MB`                                                 | optional: Speicherplatz pro Person in MB (Standard 3072)                    |
 
-`DATABASE_URL` setzt `docker-compose.yml` selbst.
+`DATABASE_URL` setzt `docker-compose.yml` selbst. Hochgeladene Dateien liegen im Volume
+`media` (`/data/media` im Container). Wird `MEDIA_SIGNING_SECRET` geändert, werden alle
+ausgegebenen Medien-Links ungültig; offene Seiten laden sie beim nächsten Neuladen neu.
 
 Starten (baut das Image beim ersten Mal auf dem Server, das dauert einige Minuten):
 
