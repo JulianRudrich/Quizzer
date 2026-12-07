@@ -16,12 +16,23 @@ function playerName(view: GameView, playerId: string | null): string {
   return view.players.find((p) => p.id === playerId)?.name ?? '';
 }
 
+/** Who answered: the player, in team mode with their team ("Dora (Team Blau)"). */
+function answererName(view: GameView, contestantId: string | null, playerId: string | null) {
+  const player = playerName(view, playerId);
+  const contestant = contestantName(view, contestantId);
+  if (view.mode === 'teams' && player && contestant) return `${player} (${contestant})`;
+  return player || contestant;
+}
+
 function statusText(view: GameView, question: ViewQuestion): string {
   const t = de.game.question;
   if (question.answerTimer?.expired) return view.role === 'host' ? t.timeUpHost : t.timeUp;
   if (question.phase === 'buzz') return t.buzzOpen;
   if (question.phase === 'taken') {
-    return t.buzzed(playerName(view, question.buzzedBy) || contestantName(view, question.by));
+    const player = playerName(view, question.buzzedBy);
+    const contestant = contestantName(view, question.by);
+    if (view.mode === 'teams' && player && contestant) return t.buzzedFor(player, contestant);
+    return t.buzzed(player || contestant);
   }
   return question.by ? t.turnOf(contestantName(view, question.by)) : t.nobody;
 }
@@ -112,7 +123,7 @@ function Attempts() {
       {attempts.map((attempt, index) => (
         <li key={index} className={attempt.correct ? styles.right : styles.wrong}>
           {de.game.question.attempt(
-            playerName(view, attempt.playerId) || contestantName(view, attempt.contestantId),
+            answererName(view, attempt.contestantId, attempt.playerId),
             attempt.correct,
             formatDelta(attempt.delta),
           )}

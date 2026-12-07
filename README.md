@@ -19,8 +19,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M2          | Spiel-Engine (Einzel + Team)                                              | ✅     |
 | M3          | Quiz-Editor mit Co-Autoren                                                | ✅     |
 | M4          | Live-Spiel: Lobby, Brett, Buzzer, Host-Steuerung, Siegerehrung            | ✅     |
-| M5          | Team-Modus im Browser                                                     | ⏳     |
-| M6–M12      | Medien, Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung   | –      |
+| M5          | Team-Modus im Browser                                                     | ✅     |
+| M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ⏳     |
+| M7–M12      | Sync-Wiedergabe, Import, Statistiken, YouTube, Webcams, Härtung           | –      |
 
 ## Ein Abend
 
@@ -30,7 +31,10 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
    `/play/K7QM2X` zum Teilen im Discord.
 3. Die anderen treten per Code, Link oder über „Offene Spiele“ bei (bis zur Höchstzahl des
    Quiz, danach als Zuschauer). Autoren des Quiz sind Hosts, nicht Spieler.
-4. Der Host startet, öffnet Felder, bewertet mit ✓/✗, gibt den Buzzer frei, deckt auf und kann
+4. Optional **Teams**: In der Lobby schaltet der Host auf Teams um. Neue Spieler kommen ins
+   kleinste Team; der Host verschiebt sie per Ziehen oder ⇄, lost aus, benennt Teams um oder
+   lässt die Spieler selbst wählen. Wer buzzert, buzzert für sein Team.
+5. Der Host startet, öffnet Felder, bewertet mit ✓/✗, gibt den Buzzer frei, deckt auf und kann
    jeden Schritt rückgängig machen. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
    über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
 

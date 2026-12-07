@@ -152,9 +152,16 @@ function GameHeader() {
 
 function Notice() {
   const notice = useGameState((state) => state.notice);
+  const teams = useGameState((state) => state.view?.mode === 'teams');
+  const text =
+    notice === 'NOT_ENOUGH_PLAYERS' && teams
+      ? de.game.notices.NOT_ENOUGH_TEAMS
+      : notice
+        ? de.game.notices[notice]
+        : '';
   return (
     <p className={styles.notice} role="status" hidden={!notice}>
-      {notice ? de.game.notices[notice] : ''}
+      {text}
     </p>
   );
 }

@@ -9,10 +9,10 @@ import { useBusy, useGame, useView } from './context';
 import { formatPoints } from './format';
 import styles from './PlayerRow.module.css';
 
-export function PresenceBadge({ presence }: { presence: Presence }) {
+export function PresenceBadge({ presence, className }: { presence: Presence; className?: string }) {
   if (presence === 'online') return null;
   return (
-    <span className={cx(styles.badge, presence === 'away' && styles.away)}>
+    <span className={cx(styles.badge, presence === 'away' && styles.away, className)}>
       {presence === 'away' ? de.game.players.away : de.game.players.reconnecting}
     </span>
   );
@@ -49,7 +49,8 @@ function ContestantCard({
   const pending = useBusy();
   const [adjusting, setAdjusting] = useState(false);
   const active = view.turn === contestant.id;
-  const solo = view.mode === 'solo' ? members[0] : undefined;
+  const team = view.mode === 'teams';
+  const solo = team ? undefined : members[0];
   const isYou =
     view.role !== 'host' && view.you !== null && view.you.contestantId === contestant.id;
   const isHost = view.role === 'host';
@@ -57,7 +58,12 @@ function ContestantCard({
 
   return (
     <article
-      className={cx(styles.card, active && styles.active, !contestant.present && styles.absent)}
+      className={cx(
+        styles.card,
+        team && styles.team,
+        active && styles.active,
+        !contestant.present && styles.absent,
+      )}
       style={accent}
       aria-label={`${contestant.name}: ${formatPoints(contestant.score)}${active ? `, ${de.game.players.turn}` : ''}`}
     >
@@ -68,12 +74,32 @@ function ContestantCard({
       )}
       <div className={styles.box}>
         {solo && <Avatar src={solo.avatarUrl} name={solo.name} size={46} />}
+        {team && (
+          <ul className={styles.faces} aria-hidden="true">
+            {members.map((member) => (
+              <li key={member.id} className={cx(member.presence !== 'online' && styles.gone)}>
+                <Avatar src={member.avatarUrl} name={member.name} size={32} />
+              </li>
+            ))}
+          </ul>
+        )}
         <span className={styles.name}>
           {contestant.name}
-          {isYou && <span className={styles.you}> ({de.game.players.you})</span>}
+          {isYou && (
+            <span className={styles.you}>
+              {' '}
+              ({team ? de.game.players.yourTeam : de.game.players.you})
+            </span>
+          )}
         </span>
-        {view.mode === 'teams' && (
-          <span className={styles.members}>{members.map((m) => m.name).join(', ')}</span>
+        {team && (
+          <ul className={styles.members}>
+            {members.map((member) => (
+              <li key={member.id} className={cx(member.presence !== 'online' && styles.gone)}>
+                {member.name}
+              </li>
+            ))}
+          </ul>
         )}
         {solo && <PresenceBadge presence={solo.presence} />}
       </div>

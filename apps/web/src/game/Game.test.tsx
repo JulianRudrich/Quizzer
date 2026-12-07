@@ -1,4 +1,5 @@
 import type { GameView } from '@quizzer/engine';
+import type { HostCommand } from '@quizzer/shared';
 import { type Scenario, scenario } from '@quizzer/engine/testing';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -380,6 +381,193 @@ describe('game page', () => {
     expect(
       screen.getByText('Keine Verbindung zum Server – es geht weiter, sobald sie zurück ist.'),
     ).toBeTruthy();
+  });
+});
+
+describe('team mode', () => {
+  /** Accepts the next command and applies what the page actually sent to the scenario. */
+  async function applyHostCommand(game: Scenario) {
+    const request = await nextRequest('game:cmd');
+    const { cmd } = request.payload as { cmd: HostCommand };
+    await server(() => request.resolve({ ok: true, data: { rev: rev + 1 } }));
+    game.host(cmd);
+    await update(game.hostView());
+    return cmd;
+  }
+
+  it('lets the host switch to teams and build them', async () => {
+    const game = scenario().join('anna', 'ben', 'carl');
+    await openGame(game.hostView());
+
+    fireEvent.click(button('Teams'));
+    expect(await applyHostCommand(game)).toEqual({ type: 'setMode', mode: 'teams' });
+    expect(button('Teams').getAttribute('aria-pressed')).toBe('true');
+    // Everyone is put in the smallest team: anna and carl in Rot, ben in Blau.
+    const red = game.team('Team Rot');
+    const blue = game.team('Team Blau');
+    expect(
+      within(screen.getByRole('listitem', { name: 'Team Rot' })).getByText('carl'),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole('listitem', { name: 'Team Blau' })).getByText('ben'),
+    ).toBeTruthy();
+
+    // Carl moves to Blau with the ⇄ picker.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Team von carl' }), {
+      target: { value: blue },
+    });
+    expect(await applyHostCommand(game)).toEqual({
+      type: 'assignTeam',
+      playerId: 'carl',
+      teamId: blue,
+    });
+    expect(
+      within(screen.getByRole('listitem', { name: 'Team Blau' })).getByText('carl'),
+    ).toBeTruthy();
+
+    // Rot gets a name of its own; Enter saves it.
+    const name = screen.getByRole('textbox', { name: 'Name von Team Rot' });
+    act(() => name.focus());
+    fireEvent.change(name, { target: { value: '  Raptoren ' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    expect(await applyHostCommand(game)).toEqual({
+      type: 'renameTeam',
+      teamId: red,
+      name: 'Raptoren',
+    });
+    expect(screen.getByRole('listitem', { name: 'Raptoren' })).toBeTruthy();
+
+    // A third team comes and goes; with two teams there is nothing to remove.
+    expect(screen.queryByRole('button', { name: 'Team Blau entfernen' })).toBeNull();
+    fireEvent.click(button('+ Team'));
+    expect(await applyHostCommand(game)).toEqual({
+      type: 'setTeams',
+      teams: [
+        { id: red, name: 'Raptoren', memberIds: ['anna'] },
+        { id: blue, name: 'Team Blau', memberIds: ['ben', 'carl'] },
+        { id: null, name: 'Team Grün', memberIds: [] },
+      ],
+    });
+    const green = screen.getByRole('listitem', { name: 'Team Grün' });
+    expect(within(green).getByText('Noch niemand in diesem Team.')).toBeTruthy();
+    fireEvent.click(button('Team Grün entfernen'));
+    expect(await applyHostCommand(game)).toMatchObject({ type: 'setTeams' });
+    expect(screen.queryByRole('listitem', { name: 'Team Grün' })).toBeNull();
+
+    // Shuffling and letting players pick are one click each.
+    fireEvent.click(button('Teams auslosen'));
+    expect(await applyHostCommand(game)).toEqual({ type: 'shuffleTeams' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Spieler wählen ihr Team selbst' }));
+    expect(await applyHostCommand(game)).toEqual({ type: 'setTeamPick', open: true });
+    expect(button('Spiel starten')).toHaveProperty('disabled', false);
+  });
+
+  it('lets the host drag players between teams', async () => {
+    const game = scenario()
+      .join('anna', 'ben', 'carl')
+      .teams({ Rot: ['anna', 'carl'], Blau: ['ben'] });
+    await openGame(game.hostView());
+
+    const carl = within(screen.getByRole('listitem', { name: 'Rot' }))
+      .getByText('carl')
+      .closest('li')!;
+    const blue = screen.getByRole('listitem', { name: 'Blau' });
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: 'none',
+      dropEffect: 'none',
+    };
+    fireEvent.dragStart(carl, { dataTransfer });
+    fireEvent.dragOver(blue, { dataTransfer });
+    fireEvent.drop(blue, { dataTransfer });
+    const request = await nextRequest('game:cmd');
+    expect(request.payload).toMatchObject({
+      cmd: { type: 'assignTeam', playerId: 'carl', teamId: game.team('Blau') },
+    });
+  });
+
+  it('starts a team game only with two teams that have players', async () => {
+    const game = scenario()
+      .join('anna', 'ben')
+      .teams({ Rot: ['anna', 'ben'], Blau: [] });
+    await openGame(game.hostView());
+    expect(button('Spiel starten')).toHaveProperty('disabled', true);
+    expect(
+      screen.getByText('Für ein Teamspiel brauchen mindestens zwei Teams Spieler.'),
+    ).toBeTruthy();
+  });
+
+  it('lets players pick their team once the host allows it', async () => {
+    const game = scenario()
+      .join('anna', 'ben')
+      .teams({ Rot: ['anna'], Blau: ['ben'] });
+    await openGame(game.playerView('ben'));
+    expect(screen.getByText('Der Host teilt die Teams ein.')).toBeTruthy();
+    expect(
+      within(screen.getByRole('listitem', { name: 'Blau' })).getByText('Dein Team'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /beitreten/ })).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Spielmodus' })).toBeNull();
+
+    game.host({ type: 'setTeamPick', open: true });
+    await update(game.playerView('ben'));
+    expect(screen.getByText('Such dir ein Team aus.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Blau beitreten' })).toBeNull();
+    fireEvent.click(button('Rot beitreten'));
+    const red = game.team('Rot');
+    await expectCommand(
+      { type: 'pickTeam', teamId: red },
+      () => game.player('ben', { type: 'pickTeam', teamId: red }),
+      () => game.playerView('ben'),
+    );
+    expect(
+      within(screen.getByRole('listitem', { name: 'Rot' })).getByText('Dein Team'),
+    ).toBeTruthy();
+  });
+
+  it('shows teams with their players and who answered for which team', async () => {
+    const game = scenario()
+      .join('anna', 'ben', 'carl', 'dora', 'emil')
+      .teams({ Rot: ['anna', 'carl'], Blau: ['ben', 'dora'], Gelb: ['emil'] });
+    game.start({ turn: game.team('Rot') });
+    await openGame(game.playerView('dora'));
+
+    const red = screen.getByRole('article', { name: 'Rot: 0, ist dran' });
+    expect(within(red).getByText('anna')).toBeTruthy();
+    expect(within(red).getByText('carl')).toBeTruthy();
+    const blue = screen.getByRole('article', { name: 'Blau: 0' });
+    expect(within(blue).getByText('(dein Team)')).toBeTruthy();
+
+    game.open('r0c0q0').wrong();
+    await update(game.playerView('dora'));
+    const dialog = screen.getByRole('dialog', { name: '«C:r0c0» für 100' });
+    expect(within(dialog).getByText('Rot: falsch (−50)')).toBeTruthy();
+    game.buzz('dora');
+    await update(game.playerView('dora'));
+    expect(within(dialog).getByRole('status').textContent).toBe('dora hat für Blau gebuzzert');
+    game.wrong();
+    await update(game.playerView('dora'));
+    expect(within(dialog).getByText('dora (Blau): falsch (−25)')).toBeTruthy();
+  });
+
+  it('names the players of the winning team in the finale', async () => {
+    const game = scenario()
+      .join('anna', 'ben', 'carl')
+      .teams({ Rot: ['anna', 'carl'], Blau: ['ben'] });
+    game
+      .start({ turn: game.team('Rot') })
+      .playRight('r0c0q0')
+      .host({ type: 'showFinale' });
+    await openGame(game.playerView('ben'));
+    const finale = screen.getByRole('dialog', { name: 'Gewonnen hat' });
+    expect(within(finale).getByText('Rot', { selector: 'p' })).toBeTruthy();
+    expect(within(finale).getByText('anna, carl', { selector: 'p' })).toBeTruthy();
   });
 });
 

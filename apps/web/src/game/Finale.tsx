@@ -8,6 +8,7 @@ import { cx } from '../lib/cx';
 import { useBusy, useGame, useView } from './context';
 import styles from './Finale.module.css';
 import { formatPoints } from './format';
+import { memberNames } from './teams';
 
 const CONFETTI_COLORS = [
   '#ffc552',
@@ -61,10 +62,12 @@ function Cup() {
   );
 }
 
-/** Who won, and the final ranking. */
+/** Who won, and the final ranking; teams with their players. */
 function Podium({ standings, titleId }: { standings: Standing[]; titleId: string }) {
+  const view = useView();
   const t = de.game.finale;
   const winners = standings.filter((standing) => standing.winner);
+  const winnerMembers = winners.flatMap((winner) => memberNames(view, winner.contestantId));
   return (
     <>
       <div className={styles.trophy}>
@@ -76,6 +79,7 @@ function Podium({ standings, titleId }: { standings: Standing[]; titleId: string
       <p className={styles.names}>
         {winners.length > 0 ? winners.map((winner) => winner.name).join(' & ') : t.noWinner}
       </p>
+      {winnerMembers.length > 0 && <p className={styles.members}>{winnerMembers.join(', ')}</p>}
       {standings.length > 0 && (
         <ol className={styles.ranking} aria-label={t.ranking}>
           {standings.map((standing) => (
@@ -86,7 +90,14 @@ function Podium({ standings, titleId }: { standings: Standing[]; titleId: string
               data-rank={standing.rank}
             >
               <span className={styles.rank}>{standing.rank}.</span>
-              <span className={styles.name}>{standing.name}</span>
+              <span className={styles.name}>
+                {standing.name}
+                {view.mode === 'teams' && (
+                  <span className={styles.teamMembers}>
+                    {memberNames(view, standing.contestantId).join(', ')}
+                  </span>
+                )}
+              </span>
               <span className={styles.score}>{formatPoints(standing.score)}</span>
             </li>
           ))}

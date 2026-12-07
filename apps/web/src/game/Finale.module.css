@@ -212,6 +212,23 @@ li[data-rank='3'] .rank {
   white-space: nowrap;
 }
 
+/* Team mode: the players under the team's name. */
+.teamMembers {
+  display: block;
+  margin-left: 18px;
+  font: 500 13px/1.35 var(--font-ui);
+  color: var(--bone-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.members {
+  margin: -6px 0 16px;
+  font: 600 16px/1.45 var(--font-ui);
+  color: var(--amber-100);
+  overflow-wrap: anywhere;
+}
+
 .name::before {
   content: '';
   display: inline-block;
