@@ -14,7 +14,8 @@ export function GameBoard() {
   const grid = {
     gridTemplateColumns: `repeat(${view.board.length}, minmax(0, 1fr))`,
     gridTemplateRows: `minmax(64px, auto) repeat(${rows}, minmax(0, 1fr))`,
-  } satisfies CSSProperties;
+    '--columns': view.board.length,
+  } as CSSProperties;
 
   return (
     <section className={styles.scroller} aria-label={de.game.board.label}>
@@ -44,7 +45,7 @@ export function GameBoard() {
                     if (questionId) void session.send({ type: 'openTile', questionId });
                   }}
                 >
-                  {tile.used ? '' : tile.points}
+                  {!tile.used && <span className={styles.points}>{tile.points}</span>}
                 </button>
               );
             }),

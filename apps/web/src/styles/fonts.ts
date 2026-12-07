@@ -1,8 +1,7 @@
 const FONT_PROBES = [
-  '700 40px "Fredoka"',
-  '500 20px "Oswald"',
-  '700 20px "Oswald"',
-  '400 20px "Alfa Slab One"',
+  '800 40px "Bricolage Grotesque Variable"',
+  '400 16px "Inter Variable"',
+  '600 16px "Inter Variable"',
 ];
 
 /**

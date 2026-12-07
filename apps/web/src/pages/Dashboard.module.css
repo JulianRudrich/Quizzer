@@ -11,45 +11,53 @@
 }
 
 .welcome {
-  margin-bottom: 24px;
+  margin-bottom: clamp(22px, 3vw, 34px);
 }
 
 .greeting {
-  margin: 0 0 6px;
-  font-family: var(--font-slab);
-  font-weight: 400;
-  font-size: clamp(24px, 3vw, 34px);
-  color: var(--gold);
+  margin: 0 0 8px;
+  font: 800 clamp(30px, 4.4vw, 48px) / 1.05 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--bone);
 }
 
 .lead,
 .muted {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
-  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--bone-dim);
+}
+
+.lead {
+  max-width: 62ch;
+}
+
+.muted {
+  color: var(--bone-faint);
 }
 
 .hint {
-  margin-top: 14px;
-  font-size: 15px;
+  margin-top: 16px;
+  font-size: 14px;
 }
 
 .error {
   margin: 8px 0 0;
-  color: var(--bad-soft);
+  font-size: 15px;
+  color: var(--lava-300);
 }
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: start;
-  gap: 20px;
+  gap: 22px;
 }
 
 .side {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 
 @media (max-width: 860px) {
@@ -58,10 +66,17 @@
   }
 }
 
+/* The join card is what players look for on a game night: lit from above. */
+.joinCard {
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(255, 181, 60, 0.16), transparent 70%), var(--surface);
+  border-color: rgba(255, 207, 107, 0.28);
+}
+
 .create {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 20px;
 }
 
@@ -73,16 +88,46 @@
 .input {
   flex: 1 1 220px;
   min-width: 0;
-  padding: 10px 12px;
-  font: 400 18px var(--font-body);
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
-  border: 0;
-  border-bottom: 2px solid var(--gold);
-  border-radius: 3px;
+  min-height: 48px;
+  padding: 11px 16px;
+  font: 400 16px/1.4 var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 999px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
-.quizzes {
+.input:hover {
+  border-color: var(--field-border-hover);
+}
+
+.input:focus-visible {
+  outline: none;
+  background: var(--field-bg-focus);
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
+}
+
+.codeInput {
+  flex-basis: 150px;
+  font: 800 20px/1.2 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber-200);
+}
+
+.codeInput::placeholder {
+  font: 400 16px var(--font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Quizzes */
+.quizzes,
+.games {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -91,63 +136,21 @@
 }
 
 .quiz {
-  padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border-left: 4px solid var(--tile);
-  border-radius: 6px;
-}
-
-.quizTitle {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-a.quizTitle {
-  text-decoration: none;
-}
-
-a.quizTitle:hover {
-  color: var(--gold);
-  text-decoration: underline;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin: 4px 0 0;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.playable {
-  color: #7be3a4;
-}
-
-.tag {
-  padding: 1px 8px;
-  font-size: 13px;
-  color: var(--gold);
-  border: 1.5px solid var(--gold);
-  border-radius: 999px;
-}
-
-.description {
-  margin: 6px 0 0;
-  font-size: 15px;
-  color: var(--muted);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Quiz items: the lobby button sits on the right. */
-.quiz {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
+  column-gap: 14px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.quiz:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: var(--line-strong);
 }
 
 .quiz > * {
@@ -160,51 +163,104 @@ a.quizTitle:hover {
   align-self: center;
 }
 
-.codeInput {
-  flex-basis: 140px;
-  font-family: var(--font-slab);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.quizTitle {
+  justify-self: start;
+  font: 650 18px/1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--bone);
+  overflow-wrap: anywhere;
 }
 
-.codeInput::placeholder {
-  font-family: var(--font-body);
-  letter-spacing: normal;
-  text-transform: none;
+a.quizTitle {
+  text-decoration: none;
+  border-radius: 4px;
 }
 
-.subheading {
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+a.quizTitle:hover {
+  color: var(--amber-200);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 107, 0.5);
 }
 
-.games {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.game {
+.meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 10px;
-  padding: 10px 12px;
-  color: var(--text);
+  gap: 4px 14px;
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--bone-faint);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.playable {
+  color: var(--fern-300);
+}
+
+.playable::before {
+  box-shadow: 0 0 0 3px rgba(141, 220, 95, 0.16);
+}
+
+.tag {
+  padding: 1px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.08);
+  border: 1px solid rgba(255, 207, 107, 0.4);
+  border-radius: 999px;
+}
+
+.description {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--bone-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Open games */
+.subheading {
+  margin: 4px 0 10px;
+  font: 600 12px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.game {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px 14px;
+  color: var(--bone);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.05);
-  border-left: 4px solid var(--gold);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .game:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 181, 60, 0.06);
+  border-color: rgba(255, 207, 107, 0.45);
 }
 
 .game:focus-visible {
@@ -212,14 +268,39 @@ a.quizTitle:hover {
   outline-offset: 2px;
 }
 
+/* A beacon: amber while the lobby waits, pulsing fern while the game runs. */
+.beacon {
+  grid-row: 1 / span 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--amber-400);
+  box-shadow: 0 0 0 4px rgba(255, 181, 60, 0.16);
+}
+
+.beacon.live {
+  background: var(--fern-400);
+  box-shadow: 0 0 0 4px rgba(141, 220, 95, 0.18);
+  animation: beacon 1.8s ease-in-out infinite;
+}
+
+@keyframes beacon {
+  50% {
+    box-shadow: 0 0 0 8px rgba(141, 220, 95, 0);
+  }
+}
+
 .gameTitle {
-  font-size: 18px;
-  font-weight: 700;
+  font: 650 17px/1.3 var(--font-display);
   overflow-wrap: anywhere;
 }
 
+.game .tag {
+  justify-self: end;
+}
+
 .gameMeta {
-  flex-basis: 100%;
-  font-size: 14px;
-  color: var(--muted);
+  grid-column: 2 / span 2;
+  font-size: 13.5px;
+  color: var(--bone-faint);
 }

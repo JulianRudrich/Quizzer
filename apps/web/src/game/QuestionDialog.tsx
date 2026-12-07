@@ -46,6 +46,7 @@ function TimerBar({ question }: { question: ViewQuestion }) {
       aria-valuemin={0}
       aria-valuemax={Math.round(timer.durationMs / 1000)}
       aria-valuenow={Math.ceil(left / 1000)}
+      data-low={fraction < 0.25 || undefined}
     >
       <div className={styles.barFill} style={{ width: `${fraction * 100}%` }} />
     </div>
@@ -160,9 +161,14 @@ function Buzzer() {
 
   if (!canBuzz && !waiting) return null;
   return (
-    <button type="button" className={styles.buzzer} disabled={waiting || busy} onClick={buzz}>
-      {waiting ? de.game.question.buzzing : de.game.question.buzzer}
-    </button>
+    <>
+      <div className={cx(styles.socket, !waiting && !busy && styles.armed)}>
+        <button type="button" className={styles.buzzer} disabled={waiting || busy} onClick={buzz}>
+          {waiting ? de.game.question.buzzing : de.game.question.buzzer}
+        </button>
+      </div>
+      {!waiting && <p className={styles.spaceHint}>{de.game.question.spaceHint}</p>}
+    </>
   );
 }
 

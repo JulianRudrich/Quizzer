@@ -2,23 +2,24 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 18px 0 0;
-  font-size: 14px;
-  color: var(--muted);
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--bone-faint);
 }
 
 .dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--bone-faint);
 }
 
 .online .dot {
-  background: var(--ok);
-  box-shadow: 0 0 8px var(--ok);
+  background: var(--fern-400);
+  box-shadow: 0 0 0 3px rgba(141, 220, 95, 0.18);
 }
 
 .offline .dot {
-  background: var(--bad);
+  background: var(--lava-400);
+  box-shadow: 0 0 0 3px rgba(255, 107, 79, 0.2);
 }

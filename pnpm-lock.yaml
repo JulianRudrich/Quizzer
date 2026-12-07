@@ -93,13 +93,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource/alfa-slab-one':
+      '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/fredoka':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/oswald':
+      '@fontsource-variable/inter':
         specifier: ^5.3.1
         version: 5.3.1
       '@quizzer/engine':
@@ -796,14 +793,11 @@ packages:
   '@fastify/swagger@9.9.5':
     resolution: {integrity: sha512-2X/MXoTv3Jhxegju9DwjOTKcDT86q0SDPIuuZDx9DHfRsHzpVfxVIXzP73X+qcEA1j7N+k7Cm95h9esGy/oBgA==}
 
-  '@fontsource/alfa-slab-one@5.3.1':
-    resolution: {integrity: sha512-AlL+zOtjrykuaWlHPSFcyS3ULHhqc4FzoQCCfz/DqJ7gM9VzgGK16jt3jT8aG48nggLgyg+Ve71jXeQjWxdkdg==}
+  '@fontsource-variable/bricolage-grotesque@5.3.1':
+    resolution: {integrity: sha512-fa9c5GsthD47je1Lx62e/n5/fFnVwnpi5pzVgWGeCwhuNuJF6Bcw8Uoocj+QdJwxeER1QyiOF4rMlc4kuEGVhQ==}
 
-  '@fontsource/fredoka@5.3.1':
-    resolution: {integrity: sha512-SlxQ/5ycMIup/ydXYrXJylo2b1Mw9h4efFKtbJQc2HsKtJDz0229qr5wY7McOiwIxpY5xJKBk6y+sLyOAf1E+g==}
-
-  '@fontsource/oswald@5.3.1':
-    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2838,11 +2832,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fontsource/alfa-slab-one@5.3.1': {}
+  '@fontsource-variable/bricolage-grotesque@5.3.1': {}
 
-  '@fontsource/fredoka@5.3.1': {}
-
-  '@fontsource/oswald@5.3.1': {}
+  '@fontsource-variable/inter@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

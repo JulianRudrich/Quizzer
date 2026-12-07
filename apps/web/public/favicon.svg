@@ -1,11 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff6c4"/>
-      <stop offset=".52" stop-color="#ffd25a"/>
-      <stop offset="1" stop-color="#ffb627"/>
+    <linearGradient id="amber" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="47">
+      <stop offset="0" stop-color="#ffeab0"/>
+      <stop offset=".45" stop-color="#ffc552"/>
+      <stop offset="1" stop-color="#f39016"/>
     </linearGradient>
+    <radialGradient id="night" cx=".5" cy="0" r="1">
+      <stop offset="0" stop-color="#1d4238"/>
+      <stop offset="1" stop-color="#081613"/>
+    </radialGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="15"/></clipPath>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#1a2fa8"/>
-  <text x="32" y="46" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="40" fill="url(#g)">D</text>
+  <rect width="64" height="64" rx="15" fill="url(#night)"/>
+  <g clip-path="url(#tile)" transform="translate(7 10) scale(1.12)">
+    <path fill="url(#amber)" d="M9 47C7 38 6 28 9 20C12 11 19 6 28 6L38 6.5C43 6.8 46 9.5 46 14L46 18C46 20.5 44.5 22 42 22L27.5 22C26 22 25.6 23.4 26.8 24L40 28.2C42.2 28.9 42 31.6 39.8 32.2L30.5 34.6C26.2 35.6 23.6 37.8 23.2 41.5L22.6 47Z"/>
+    <circle cx="27.5" cy="13" r="2.9" fill="#081613"/>
+    <path d="M23.5 8.6Q27.5 7 31.6 9.2" fill="none" stroke="#081613" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
 </svg>

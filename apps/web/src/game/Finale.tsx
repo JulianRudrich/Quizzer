@@ -10,13 +10,13 @@ import styles from './Finale.module.css';
 import { formatPoints } from './format';
 
 const CONFETTI_COLORS = [
-  '#ffd25a',
-  '#ff6b6b',
+  '#ffc552',
+  '#ffe4a6',
+  '#ff6b4f',
+  '#8ddc5f',
   '#4fd1c5',
-  '#b794f4',
-  '#68d391',
-  '#63b3ed',
-  '#f6ad55',
+  '#f5efe4',
+  '#f39016',
 ];
 
 /** The same shower every time; drawn once, not on every render. */
@@ -42,8 +42,8 @@ function Cup() {
     <svg
       className={styles.cup}
       viewBox="0 0 64 64"
-      width="76"
-      height="76"
+      width="84"
+      height="84"
       fill="none"
       stroke="currentColor"
       strokeWidth="3"
@@ -67,7 +67,9 @@ function Podium({ standings, titleId }: { standings: Standing[]; titleId: string
   const winners = standings.filter((standing) => standing.winner);
   return (
     <>
-      <Cup />
+      <div className={styles.trophy}>
+        <Cup />
+      </div>
       <p className={styles.kicker} id={titleId}>
         {winners.length > 1 ? t.tie : winners.length === 1 ? t.winner : t.over}
       </p>
@@ -81,6 +83,7 @@ function Podium({ standings, titleId }: { standings: Standing[]; titleId: string
               key={standing.contestantId}
               className={cx(standing.winner && styles.top)}
               style={{ '--accent': standing.color } as CSSProperties}
+              data-rank={standing.rank}
             >
               <span className={styles.rank}>{standing.rank}.</span>
               <span className={styles.name}>{standing.name}</span>

@@ -1,22 +1,19 @@
 .heading {
-  margin: 0 0 12px;
-  font-family: var(--font-slab);
-  font-weight: 400;
-  font-size: 19px;
-  line-height: 1.3;
+  margin: 0 0 14px;
+  font: 700 19px/1.3 var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .points {
-  color: var(--gold);
+  color: var(--amber-300);
 }
 
 .subheading {
-  margin: 16px 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  margin: 18px 0 10px;
+  font: 700 11.5px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--bone-faint);
 }
 
 .subheading:first-child {
@@ -25,30 +22,32 @@
 
 .muted {
   margin: 0 0 14px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--bone-dim);
 }
 
 .notice {
-  margin: 0 0 12px;
-  padding: 6px 10px;
-  font-size: 15px;
-  color: var(--gold);
-  border: 1.5px solid var(--gold);
-  border-radius: 6px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  font-size: 14.5px;
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.07);
+  border: 1px solid rgba(255, 207, 107, 0.4);
+  border-radius: var(--r-sm);
 }
 
 .error {
   margin: 0 0 12px;
-  color: var(--bad-soft);
+  font-size: 14.5px;
+  color: var(--lava-300);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .pair {
@@ -58,16 +57,17 @@
 }
 
 .group {
-  margin: 0 0 14px;
-  padding: 10px 12px 0;
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
+  margin: 0 0 16px;
+  padding: 12px 14px 0;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
 }
 
 .group legend {
   padding: 0 6px;
-  font-size: 15px;
-  color: var(--muted);
+  font: 600 13.5px var(--font-ui);
+  color: var(--bone-dim);
 }
 
 .radio {
@@ -75,20 +75,20 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
 }
 
 .radio input {
   width: 18px;
   height: 18px;
-  accent-color: var(--gold);
+  accent-color: var(--amber-400);
 }
 
 .people {
   display: grid;
   gap: 8px;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
   list-style: none;
 }
@@ -98,6 +98,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 6px 6px 6px 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .person {
@@ -105,40 +109,43 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  margin-bottom: 4px;
-  font-size: 17px;
+  font: 600 15.5px/1.3 var(--font-display);
   overflow-wrap: anywhere;
 }
 
 .addForm {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-/* Like the board switcher of the original (legacy line 102). */
 .select {
   flex: 1;
   min-width: 0;
-  padding: 7px 10px;
-  font: 500 16px var(--font-body);
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
-  border: 0;
-  border-bottom: 2px solid var(--gold);
-  border-radius: 3px;
+  padding: 7px 12px;
+  font: 500 15px var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 
+.select:focus-visible {
+  outline: none;
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
+}
+
 .select option {
-  color: #101437;
-  background: #fff;
+  color: var(--bone);
+  background: var(--night-800);
 }
 
 .danger {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 2px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line-strong);
 }
 
 .danger .muted {
@@ -146,27 +153,31 @@
 }
 
 .verdict {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  font-size: 18px;
-  font-weight: 700;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  font: 700 17px/1.3 var(--font-display);
+  border-radius: var(--r-md);
 }
 
 .ok {
-  color: #fff;
-  background: var(--ok);
+  color: var(--fern-200);
+  background: rgba(141, 220, 95, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(141, 220, 95, 0.4);
 }
 
 .bad {
-  color: #fff;
-  background: var(--bad);
+  color: var(--lava-200);
+  background: rgba(255, 107, 79, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 79, 0.4);
 }
 
 .issues {
   display: grid;
   gap: 4px;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
   list-style: none;
 }
@@ -174,13 +185,13 @@
 .issue {
   display: block;
   width: 100%;
-  padding: 6px 8px;
-  font: 400 15px/1.35 var(--font-body);
+  padding: 8px 10px;
+  font: 400 14.5px/1.4 var(--font-ui);
   text-align: left;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.03);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
 button.issue {
@@ -188,11 +199,11 @@ button.issue {
 }
 
 button.issue:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 181, 60, 0.07);
 }
 
 .where {
   display: block;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: var(--bone-faint);
 }

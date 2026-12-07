@@ -1,53 +1,80 @@
-/* Design tokens, taken 1:1 from the original Dinopardy (legacy lines 28–46) plus a few named extras. */
+/*
+ * Design tokens: "Bernstein" – a night-time game show in the jungle.
+ * Deep jungle-night greens as the stage, glowing amber (fossil resin) as the hero colour,
+ * warm bone white for text. Correct is fern, wrong is lava; both differ in lightness too.
+ */
 :root {
-  --bg: #1a2fa8;
-  --bg-glow: #3a5bf0;
-  --head: #0d1d7a;
-  --tile: #2447d6;
-  --tile-hover: #3a63ff;
-  --used: #14238a;
-  --gold: #ffd25a;
-  --text: #ffffff;
-  --muted: #b9c4ff;
-  --line: #0a1560;
-  --ok: #1fa95b;
-  --bad: #d93b43;
-  --bad-soft: #ff8a8f;
+  /* Night: the stage, from the page edge to raised surfaces */
+  --night-950: #050f0d;
+  --night-900: #081613;
+  --night-850: #0b1d19;
+  --night-800: #0f2520;
+  --night-750: #132d27;
+  --night-700: #18362f;
+  --night-600: #21463d;
+  --night-500: #2d5a4e;
+  --line: rgba(170, 230, 210, 0.11);
+  --line-strong: rgba(170, 230, 210, 0.22);
+
+  /* Bone: text */
+  --bone: #f5efe4;
+  --bone-dim: #b8cac2;
+  --bone-faint: #90aaa1;
+
+  /* Amber: the hero */
+  --amber-100: #fff4d9;
+  --amber-200: #ffe4a6;
+  --amber-300: #ffcf6b;
+  --amber-400: #ffb53c;
+  --amber-500: #f59a1b;
+  --amber-600: #d97b0b;
+  --amber-700: #9c5208;
+  --amber-ink: #2b1700;
+  --amber-gradient: linear-gradient(180deg, #ffeab0 0%, #ffc552 42%, #f39016 100%);
+  --amber-button: linear-gradient(180deg, #ffd27a 0%, #ffb53c 55%, #f7a224 100%);
+
+  /* Signals */
+  --fern-200: #d8f9bf;
+  --fern-300: #b3ee88;
+  --fern-400: #8ddc5f;
+  --fern-600: #4f9a2c;
+  --fern-ink: #0e2306;
+  --lava-200: #ffd0c6;
+  --lava-300: #ff9c86;
+  --lava-400: #ff6b4f;
+  --lava-600: #c93a22;
+  --lava-ink: #2e0802;
   --discord: #5865f2;
 
-  --font-body: 'Oswald', 'Arial Narrow', Arial, sans-serif;
-  --font-slab: 'Alfa Slab One', Georgia, serif;
-  --font-logo: 'Fredoka', 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  /* Type */
+  --font-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  --font-ui:
+    'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
-  --gold-gradient: linear-gradient(180deg, #fff6c4 0%, var(--gold) 52%, #ffb627 100%);
-  --gold-glow: drop-shadow(0 2px 0 rgba(6, 14, 80, 0.5))
-    drop-shadow(0 0 14px rgba(255, 210, 90, 0.45));
-  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.55);
-  --shadow-board: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --radius-card: 10px;
-  --focus-ring: 3px solid var(--gold);
+  /* Shape */
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+
+  /* Depth and light */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 28px 70px -24px rgba(0, 0, 0, 0.75);
+  --shadow-pop: 0 40px 120px -30px rgba(0, 0, 0, 0.85);
+  --glow-amber: 0 0 0 1px rgba(255, 196, 92, 0.7), 0 10px 34px -8px rgba(255, 170, 40, 0.55);
+  --glow-text: drop-shadow(0 2px 0 rgba(30, 14, 0, 0.5))
+    drop-shadow(0 0 14px rgba(255, 176, 50, 0.22));
+  --surface:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 120px),
+    var(--night-800);
+  --focus-ring: 3px solid var(--amber-300);
+
+  /* Text fields */
+  --field-bg: rgba(2, 10, 8, 0.5);
+  --field-bg-focus: rgba(2, 10, 8, 0.72);
+  --field-border: rgba(170, 230, 210, 0.2);
+  --field-border-hover: rgba(170, 230, 210, 0.34);
+  --field-focus: 0 0 0 3px rgba(255, 181, 60, 0.24);
 
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #070d3d;
-    --bg-glow: #1a2fa8;
-    --head: #0a1360;
-    --tile: #1632b8;
-    --tile-hover: #2a4cf0;
-    --used: #0b1450;
-    --line: #040827;
-  }
-}
-
-:root[data-theme='dark'] {
-  --bg: #070d3d;
-  --bg-glow: #1a2fa8;
-  --head: #0a1360;
-  --tile: #1632b8;
-  --tile-hover: #2a4cf0;
-  --used: #0b1450;
-  --line: #040827;
 }

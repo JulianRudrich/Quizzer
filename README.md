@@ -7,8 +7,8 @@ Voice-Channel. Gespielt wird im Browser mit Buzzer, Timer, Medien, Teams und Lea
 Der vollständige Plan steht in [`docs/plan.md`](docs/plan.md), die Regeln des ursprünglichen
 Spiels in [`docs/legacy-rules.md`](docs/legacy-rules.md), der Aufbau von Quiz-Modell,
 Spiel-Engine, gemeinsamem Bearbeiten und Live-Spielen in
-[`docs/architecture.md`](docs/architecture.md), Installation und Betrieb auf dem VPS in
-[`docs/runbook.md`](docs/runbook.md).
+[`docs/architecture.md`](docs/architecture.md), das Design in [`docs/design.md`](docs/design.md),
+Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 
 ## Stand
 
@@ -105,12 +105,12 @@ Die Server-Tests laufen gegen eine echte Datenbank (`quizzer_test`, Adresse übe
 ```
 apps/
   server/    Fastify-API: Auth, Quizze, Live-Editor und Live-Spiele über Socket.IO, später Medien
-  web/       React-SPA im Dinopardy-Look (Editor, Spiel), Playwright-Tests unter e2e/
+  web/       React-SPA im „Bernstein“-Design (Editor, Spiel), Playwright-Tests unter e2e/
 packages/
   shared/    zod-Schemas: Quiz-Modell und Ops, Spielkommandos, REST- und Socket-Protokoll
   engine/    Spielregeln als reine Funktion reduce(state, input, ctx), Projektionen, Undo
 docker/      Dockerfile, Caddyfile, Backup-Skript, Postgres-Init für die Entwicklung
-docs/        Plan, Regeln des Originals, Runbook
+docs/        Plan, Regeln des Originals, Architektur, Design, Runbook
 ```
 
 ## Sicherheit

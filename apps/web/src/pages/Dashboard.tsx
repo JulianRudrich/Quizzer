@@ -45,12 +45,12 @@ export function Dashboard({ user }: { user: UserDto }) {
             {list(mine, de.quizzes.empty, true)}
           </Card>
           <div className={styles.side}>
+            <Card title={de.dashboard.join} className={styles.joinCard}>
+              <JoinGame />
+            </Card>
             <Card title={de.quizzes.others}>
               {list(others, de.quizzes.othersEmpty, false)}
               <p className={cx(styles.muted, styles.hint)}>{de.quizzes.othersHint}</p>
-            </Card>
-            <Card title={de.dashboard.join}>
-              <JoinGame />
             </Card>
             <Card title={de.dashboard.history}>
               <p className={styles.muted}>{de.dashboard.historySoon}</p>
@@ -83,7 +83,7 @@ function QuizItem({ quiz, editable }: { quiz: QuizSummary; editable: boolean }) 
       <p className={styles.meta}>
         {quiz.access === 'editor' && <span className={styles.tag}>{de.quizzes.coAuthor}</span>}
         {quiz.access !== 'owner' && <span>{de.quizzes.by(quiz.owner.displayName)}</span>}
-        <span className={quiz.playable ? styles.playable : undefined}>
+        <span className={cx(styles.status, quiz.playable && styles.playable)}>
           {quiz.playable ? de.quizzes.playable : de.quizzes.notPlayable}
         </span>
       </p>
@@ -161,6 +161,10 @@ function JoinGame() {
           {games.data.map((game) => (
             <li key={game.id}>
               <Link to={`/play/${game.code}`} className={styles.game}>
+                <span
+                  className={cx(styles.beacon, game.status === 'running' && styles.live)}
+                  aria-hidden="true"
+                />
                 <span className={styles.gameTitle}>{game.quizTitle}</span>
                 <span className={styles.tag}>
                   {game.status === 'running'

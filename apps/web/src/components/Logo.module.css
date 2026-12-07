@@ -1,15 +1,35 @@
-/* Logo: rounded display font, gold gradient, soft glow (legacy lines 233–236). */
+/* Wordmark: Bricolage at its boldest and largest optical size, poured in amber. */
 .logo {
-  font-family: var(--font-logo);
-  font-weight: 700;
-  font-size: clamp(42px, 9vw, 64px);
-  line-height: 1.1;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16em;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(40px, 8vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.word {
+  min-width: 0;
+  /* Room for overhangs, which the text clip would cut off. */
+  padding: 0.06em 0.06em 0.12em 0.02em;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  background: var(--gold-gradient);
+  background: var(--amber-gradient);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: var(--gold-glow);
+  filter: var(--glow-text);
   overflow-wrap: anywhere;
+}
+
+/* The mascot looks at the name. */
+.mark {
+  flex: none;
+  width: 0.92em;
+  height: 0.92em;
+  margin-right: 0.02em;
+  transform: translateY(-0.04em);
+  filter: var(--glow-text);
 }

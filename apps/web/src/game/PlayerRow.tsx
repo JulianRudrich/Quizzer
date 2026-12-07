@@ -61,6 +61,11 @@ function ContestantCard({
       style={accent}
       aria-label={`${contestant.name}: ${formatPoints(contestant.score)}${active ? `, ${de.game.players.turn}` : ''}`}
     >
+      {active && (
+        <span className={styles.turn} aria-hidden="true">
+          {de.game.players.turn}
+        </span>
+      )}
       <div className={styles.box}>
         {solo && <Avatar src={solo.avatarUrl} name={solo.name} size={46} />}
         <span className={styles.name}>
@@ -72,7 +77,9 @@ function ContestantCard({
         )}
         {solo && <PresenceBadge presence={solo.presence} />}
       </div>
-      <p className={styles.score}>{formatPoints(contestant.score)}</p>
+      <p className={cx(styles.score, contestant.score < 0 && styles.negative)}>
+        {formatPoints(contestant.score)}
+      </p>
       {isHost && (
         <div className={styles.tools}>
           <Button

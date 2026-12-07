@@ -61,7 +61,7 @@ React-SPA ──REST /api────────────▶ Fastify: Auth, 
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monorepo | pnpm workspaces, TS strict, ESM. Interne Packages exportieren TS-Quellcode. Kein Turborepo.                                                                                       |
 | Frontend | React 19 + Vite, React Router (Library-Modus), TanStack Query, Zustand                                                                                                            |
-| Styling  | CSS-Variablen + CSS Modules, Tokens 1:1 aus Alt Z. 28–322. Fonts per `@fontsource` (Fredoka, Oswald, Alfa Slab One), kein Google-CDN (DSGVO).                                     |
+| Styling  | CSS-Variablen + CSS Modules, eigenes Design „Bernstein“ (`docs/design.md`). Fonts per `@fontsource-variable` (Bricolage Grotesque, Inter), kein Google-CDN (DSGVO).               |
 | Backend  | Node 24 LTS (lokal ≥ 22), Fastify 5, Socket.IO 4 direkt an `app.server` (ohne Community-Plugin), zod + `fastify-type-provider-zod`, pino. Bundle per esbuild, im Dev `tsx watch`. |
 | DB       | PostgreSQL 17, Drizzle **0.45.x gepinnt** (v1 ist noch RC), Treiber `postgres`                                                                                                    |
 | Medien   | `sharp`, `ffprobe`/`ffmpeg`, In-Process-FIFO-Worker mit `media.status`. Kein pg-boss.                                                                                             |
@@ -429,9 +429,10 @@ Ein großer JSON-Request entfällt so.
 - **Lobby:** Spieler mit Avatar, Wahl zwischen Einzel und Team, Team-Zuordnung, Join-Link kopieren.
 - **Im Spiel:** Host-Leiste (Timer, Aufdecken, Undo mit Label, Punkte korrigieren, Rundenwechsel, Medien-Steuerung). Team-Karten enthalten die Mitglieder (Avatar bzw. Webcam) und den Teamstand.
 - **Design:**
-  - Wird aus Alt Z. 28–322 übernommen: Farben, Fonts, Board-Grid, 4:3-Spielerkarten mit Farbrahmen und Glow (aktiver Zug weiß), Timer-Balken, Reveal-Animation, Konfetti, „armed“-Doppelklick-Bestätigungen.
+  - Eigenes Design „Bernstein“ statt des Original-Looks (`docs/design.md`): Nachtgrün und leuchtender Bernstein, T-Rex als Logo, Glas-Felder mit Fossil-Abdruck, Spieler-Podeste, Arcade-Buzzer.
+  - Aus Alt Z. 28–322 übernommen: Board-Grid, 4:3-Spielerkarten, Timer-Balken, Reveal-Animation, Konfetti, „armed“-Doppelklick-Bestätigungen.
   - Auf großen Bildschirmen passt alles ohne Scrollen, die Spielerreihe bricht bei bis zu 10 Spielern um.
-  - Dark-Mode und `prefers-reduced-motion` bleiben.
+  - Durchgehend dunkel (Bühne), `prefers-reduced-motion` wird respektiert.
   - Texte zentral in `i18n/de.ts`.
 
 ## 13. Meilensteine

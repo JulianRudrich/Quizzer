@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ArmedButton } from '../components/ArmedButton';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
@@ -19,7 +20,14 @@ export function Lobby() {
         <p className={styles.codeLabel} id="lobby-code">
           {de.game.code}
         </p>
-        <p className={styles.code}>{session.code}</p>
+        <p className={styles.code}>
+          <span className="visually-hidden">{session.code}</span>
+          {[...session.code].map((letter, index) => (
+            <span key={index} className={styles.letter} aria-hidden="true">
+              {letter}
+            </span>
+          ))}
+        </p>
         <p className={styles.hint}>{de.game.lobby.invite}</p>
       </section>
 
@@ -35,7 +43,7 @@ export function Lobby() {
               <li
                 key={player.id}
                 className={styles.player}
-                style={{ borderColor: player.color }}
+                style={{ '--accent': player.color } as CSSProperties}
                 aria-label={player.name}
               >
                 <Avatar src={player.avatarUrl} name={player.name} size={44} />

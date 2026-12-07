@@ -5,22 +5,40 @@
 }
 
 html {
+  background: var(--night-900);
   scroll-padding-top: env(safe-area-inset-top, 0px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--night-500) transparent;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 50% 0%, var(--bg-glow) 0%, var(--bg) 62%);
-  background-color: var(--bg);
-  background-attachment: fixed;
-  color: var(--text);
-  font-family: var(--font-body);
+  color: var(--bone);
+  font: 400 16px/1.5 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* The stage: a cool stage light from above, teal haze in the corners and a fine grain against
+   banding; the amber comes from what is on stage. A fixed layer behind everything, so scrolling
+   never repaints it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url('/grain.svg'),
+    radial-gradient(1000px 520px at 50% -160px, rgba(70, 190, 160, 0.17), transparent 72%),
+    radial-gradient(900px 640px at 108% 108%, rgba(38, 140, 116, 0.16), transparent 65%),
+    radial-gradient(700px 520px at -12% 112%, rgba(38, 140, 116, 0.1), transparent 60%),
+    var(--night-900);
 }
 
 #root {
@@ -29,7 +47,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px clamp(12px, 3vw, 40px) 36px;
+  padding: 24px clamp(12px, 3vw, 40px) 36px;
 }
 
 /* Components set their own spacing; no browser default margins to fight against. */
@@ -45,6 +63,16 @@ dd {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
 button,
 input,
 select,
@@ -53,8 +81,19 @@ textarea {
   color: inherit;
 }
 
+::placeholder {
+  color: var(--bone-faint);
+  opacity: 1;
+}
+
+::selection {
+  color: var(--amber-ink);
+  background: var(--amber-300);
+}
+
 a {
-  color: var(--gold);
+  color: var(--amber-300);
+  text-underline-offset: 3px;
 }
 
 :focus-visible {

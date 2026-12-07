@@ -1,4 +1,5 @@
-/* The board of the original Dinopardy (legacy lines 236–258) */
+/* The board: dark glass tiles with amber numbers under marquee category plates. Played tiles
+   turn into fossils – a footprint pressed into stone. */
 .scroller {
   flex: var(--board-flex, 0 0 auto);
   display: flex;
@@ -6,9 +7,14 @@
   width: 100%;
   min-height: 0;
   overflow-x: auto;
-  /* The shadow sits here: on the board, the scrolling box would cut it off. */
-  border-radius: 10px;
-  box-shadow: var(--shadow-board);
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(70, 190, 160, 0.08), transparent 70%),
+    linear-gradient(180deg, #0d231e 0%, #091a16 100%);
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 40px 90px -40px rgba(0, 0, 0, 0.9);
 }
 
 .board {
@@ -17,10 +23,8 @@
   /* Shrinks with the window (a grid would not go below its content otherwise). */
   min-height: 0;
   display: grid;
-  gap: 8px;
-  padding: 8px;
-  background: var(--line);
-  border-radius: 10px;
+  gap: clamp(6px, 0.7vw, 11px);
+  padding: clamp(8px, 0.9vw, 14px);
 }
 
 .category {
@@ -28,58 +32,122 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 8px;
+  padding: 10px 10px 13px;
   text-align: center;
-  font-weight: 700;
-  font-size: clamp(14px, 1.6vw, 22px);
-  line-height: 1.15;
-  letter-spacing: 0.03em;
+  font: 760 clamp(13px, 1.4vw, 21px) / 1.08 var(--font-display);
+  font-stretch: 80%;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   hyphens: auto;
   overflow-wrap: break-word;
-  background: var(--head);
-  border-radius: 4px;
+  color: var(--amber-100);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 60%), #0f2923;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 207, 107, 0.13),
+    inset 0 -3px 0 rgba(255, 181, 60, 0.6);
 }
 
 .tile {
   appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
   min-height: var(--tile-min-height, clamp(60px, 9vw, 112px));
   padding: 0;
-  font-family: var(--font-slab);
-  font-size: clamp(22px, 3.4vw, 46px);
-  color: var(--gold);
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  background: linear-gradient(180deg, var(--tile-hover) 0%, var(--tile) 100%);
+  font: 800 clamp(24px, 3.5vw, 52px) / 1 var(--font-display);
+  font-stretch: 86%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--amber-300);
+  background: radial-gradient(120% 110% at 50% 0%, #22513f 0%, #173b32 46%, #11302a 100%);
   border: 0;
-  border-radius: 4px;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(170, 230, 210, 0.07),
+    inset 0 -14px 26px rgba(0, 0, 0, 0.22),
+    0 2px 0 rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition:
-    transform 0.15s,
-    filter 0.15s;
+    transform 0.18s,
+    box-shadow 0.18s,
+    filter 0.18s;
+}
+
+.points {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: var(--amber-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 2px 0 rgba(40, 18, 0, 0.6)) drop-shadow(0 0 16px rgba(255, 170, 40, 0.28));
 }
 
 .tile:not(:disabled):hover {
-  filter: brightness(1.15);
   transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 196, 92, 0.75),
+    0 16px 34px -12px rgba(255, 170, 40, 0.55);
 }
 
 .tile:not(:disabled):active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.985);
 }
 
 .tile:disabled {
   cursor: default;
 }
 
+/* A fossil: recessed stone with a footprint pressed into it. */
 .tile[data-used] {
-  color: rgba(255, 255, 255, 0.4);
-  text-shadow: none;
-  background: linear-gradient(180deg, #5b6280, #484e68);
+  background: #0a1b17;
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(170, 230, 210, 0.05);
+}
+
+.tile[data-used]::after {
+  content: '';
+  width: min(34%, 56px);
+  aspect-ratio: 1;
+  background: rgba(255, 207, 107, 0.1);
+  mask: url('/footprint.svg') center / contain no-repeat;
+  transform: rotate(-14deg);
 }
 
 .tile:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Phones: all columns fit next to each other (up to six; more scroll sideways). */
+@media (max-width: 600px) {
+  .scroller {
+    border-radius: 18px;
+  }
+
+  .board {
+    min-width: calc(var(--columns, 6) * 54px + 16px);
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .category {
+    padding: 8px 3px 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+    border-radius: 10px;
+  }
+
+  .tile {
+    min-height: 54px;
+    font-size: 21px;
+    border-radius: 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

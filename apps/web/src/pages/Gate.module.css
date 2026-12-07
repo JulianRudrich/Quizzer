@@ -1,4 +1,4 @@
-/* Centered gate layout shared by the login, not-found and error pages (legacy lines 141–156). */
+/* Centered gate layout shared by the login, not-found and error pages. */
 .gate {
   flex: 1;
   width: 100%;
@@ -9,70 +9,92 @@
 }
 
 .box {
-  width: min(100%, 420px);
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 
+.box > section {
+  width: 100%;
+}
+
 .logo {
-  margin-bottom: 22px;
+  margin-bottom: 8px;
+  font-size: clamp(44px, 11vw, 68px);
+}
+
+.tagline {
+  margin: 0 0 28px;
+  font: 600 13px/1.3 var(--font-ui);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--amber-300);
 }
 
 .lead {
-  margin: 0 0 22px;
-  font-size: 17px;
-  line-height: 1.4;
-  color: var(--muted);
+  margin: 0 0 24px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--bone-dim);
 }
 
 .hint {
   margin: 12px 0 0;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--bone-faint);
 }
 
 .error {
   margin: 0 0 18px;
-  padding: 10px 12px;
-  font-size: 16px;
-  line-height: 1.35;
-  color: #fff;
-  background: rgba(217, 59, 67, 0.25);
-  border: 1.5px solid var(--bad-soft);
-  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--lava-200);
+  background: rgba(255, 107, 79, 0.1);
+  border: 1px solid rgba(255, 107, 79, 0.45);
+  border-radius: var(--r-md);
 }
 
 .devForm {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--line-strong);
   text-align: left;
 }
 
 .devTitle {
-  margin: 0 0 10px;
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+  font: 600 12px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--bone-faint);
 }
 
-/* Input with gold underline, as in the original login form (legacy line 148). */
 .field {
   display: block;
   margin-bottom: 14px;
-  font-size: 15px;
-  color: var(--muted);
+  font: 600 14px/1.3 var(--font-ui);
+  color: var(--bone-dim);
 }
 
 .field input {
   display: block;
   width: 100%;
-  margin-top: 6px;
-  padding: 10px 12px;
-  font: 500 19px var(--font-body);
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
-  border: 0;
-  border-bottom: 2px solid var(--gold);
-  border-radius: 3px;
+  margin-top: 7px;
+  padding: 11px 14px;
+  font: 500 17px/1.4 var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-md);
+}
+
+.field input:focus-visible {
+  outline: none;
+  background: var(--field-bg-focus);
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
 }

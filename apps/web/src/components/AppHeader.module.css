@@ -5,27 +5,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 28px;
+  margin-bottom: clamp(24px, 4vw, 40px);
 }
 
 .brand {
+  min-width: 0;
   text-decoration: none;
+  border-radius: var(--r-md);
 }
 
 .logo {
-  font-size: clamp(30px, 4.2vw, 44px);
+  font-size: clamp(30px, 4vw, 40px);
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .name {
-  font-size: 18px;
-  font-weight: 700;
+  font: 600 15px/1.2 var(--font-ui);
+  color: var(--bone-dim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

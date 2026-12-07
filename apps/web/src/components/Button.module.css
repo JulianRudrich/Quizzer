@@ -1,24 +1,34 @@
+/* Buttons are lit from above: a highlight on the top edge, a darker lip at the bottom. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 12px 24px;
+  min-height: 48px;
+  padding: 12px 26px;
   border: 0;
   border-radius: 999px;
-  font: 700 20px var(--font-body);
+  font: 700 17px/1.1 var(--font-display);
+  letter-spacing: 0.005em;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   transition:
-    filter 0.15s,
     transform 0.15s,
-    background 0.15s,
-    border-color 0.15s;
+    box-shadow 0.15s,
+    background-color 0.15s,
+    color 0.15s,
+    filter 0.15s;
 }
 
 .button:hover:not(:disabled, [aria-disabled='true']) {
-  filter: brightness(1.08);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.button:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(1px);
+  filter: brightness(0.97);
 }
 
 .button:disabled,
@@ -27,47 +37,75 @@
   cursor: not-allowed;
 }
 
+/* Disabled colour buttons go neutral: faded amber on green would look muddy. */
+.button:is(.gold, .discord, .ok, .bad):is(:disabled, [aria-disabled='true']) {
+  opacity: 1;
+  color: var(--bone-faint);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 .gold {
-  color: var(--head);
-  background: var(--gold);
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(140, 70, 0, 0.35),
+    0 10px 24px -12px rgba(255, 165, 40, 0.9);
 }
 
 .discord {
   color: #fff;
-  background: var(--discord);
+  background: linear-gradient(180deg, #6e7aff 0%, var(--discord) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(20, 20, 90, 0.35),
+    0 10px 24px -12px rgba(88, 101, 242, 0.9);
 }
 
 .ok {
-  color: #fff;
-  background: var(--ok);
+  color: var(--fern-ink);
+  background: linear-gradient(180deg, var(--fern-300) 0%, var(--fern-400) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(30, 80, 10, 0.4),
+    0 10px 24px -12px rgba(141, 220, 95, 0.8);
 }
 
 .bad {
-  color: #fff;
-  background: var(--bad);
+  color: var(--lava-ink);
+  background: linear-gradient(180deg, var(--lava-300) 0%, var(--lava-400) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(120, 20, 0, 0.4),
+    0 10px 24px -12px rgba(255, 107, 79, 0.85);
 }
 
 .ghost {
+  min-height: 40px;
   padding: 8px 16px;
-  font: 500 15px var(--font-body);
-  color: var(--text);
-  background: transparent;
-  border: 1.5px solid var(--muted);
+  font: 600 15px/1.15 var(--font-ui);
+  letter-spacing: 0;
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .ghost:hover:not(:disabled, [aria-disabled='true']) {
   filter: none;
-  transform: none;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--text);
+  color: var(--amber-100);
+  background: rgba(255, 207, 107, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 107, 0.55);
 }
 
 /* Small buttons, e.g. tools next to inputs; after the variants so it wins over their sizes. */
 .sm {
+  min-width: 32px;
+  min-height: 32px;
   gap: 6px;
-  padding: 4px 10px;
-  font: 500 14px var(--font-body);
-  border-radius: 6px;
+  padding: 5px 11px;
+  font: 600 13.5px/1.15 var(--font-ui);
+  border-radius: var(--r-sm);
 }
 
 .block {

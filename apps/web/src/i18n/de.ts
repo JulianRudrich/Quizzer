@@ -1,6 +1,7 @@
 /** All user-facing German strings live here so wording stays consistent. */
 export const de = {
   login: {
+    tagline: 'Das Quiz für eure Discord-Abende',
     title: 'Anmelden',
     lead: 'Melde dich mit deinem Discord-Konto an. Zugang haben nur Mitglieder eures Discord-Servers.',
     discord: 'Mit Discord anmelden',
@@ -224,6 +225,7 @@ export const de = {
       nobody: 'Gerade ist niemand dran.',
       buzzer: 'BUZZER',
       buzzing: 'Gebuzzert …',
+      spaceHint: 'oder Leertaste drücken',
       right: 'Richtig',
       wrong: 'Falsch',
       timer: (seconds: number) => `Timer ${seconds} s`,

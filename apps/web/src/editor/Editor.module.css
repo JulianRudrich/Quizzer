@@ -3,7 +3,7 @@
   max-width: 1560px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 /* Header: back link, title, presence and save state */
@@ -17,23 +17,28 @@
 .title {
   flex: 1 1 300px;
   min-width: 0;
-  padding: 6px 10px;
-  font: 400 clamp(22px, 2.6vw, 30px) var(--font-slab);
-  color: var(--gold);
+  padding: 4px 10px;
+  font: 800 clamp(24px, 2.8vw, 34px) / 1.2 var(--font-display);
+  letter-spacing: -0.025em;
+  color: var(--bone);
   background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
 }
 
 input.title:hover {
-  border-bottom-color: var(--muted);
+  border-color: var(--field-border);
 }
 
 input.title:focus-visible {
   outline: none;
-  border-bottom-color: var(--gold);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--field-bg);
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
 }
 
 .headerEnd {
@@ -44,23 +49,45 @@ input.title:focus-visible {
 }
 
 .save {
-  padding: 3px 12px;
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  font: 600 13.5px/1.3 var(--font-ui);
   white-space: nowrap;
-  border: 1.5px solid currentColor;
+  background: rgba(255, 255, 255, 0.03);
   border-radius: 999px;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.save::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .saved {
-  color: #7be3a4;
+  color: var(--fern-300);
 }
 
 .saving {
-  color: var(--muted);
+  color: var(--bone-dim);
+}
+
+.saving::before {
+  animation: blink 1s ease-in-out infinite;
 }
 
 .offline {
-  color: var(--bad-soft);
+  color: var(--lava-300);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .presence {
@@ -74,20 +101,23 @@ input.title:focus-visible {
   display: flex;
   margin-left: -6px;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--who);
+  box-shadow:
+    0 0 0 2px var(--night-900),
+    0 0 0 4px var(--who);
 }
 
 .banner {
-  padding: 10px 14px;
-  font-size: 16px;
-  background: rgba(217, 59, 67, 0.18);
-  border: 1.5px solid var(--bad-soft);
-  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 15px;
+  color: var(--lava-200);
+  background: rgba(255, 107, 79, 0.1);
+  border: 1px solid rgba(255, 107, 79, 0.45);
+  border-radius: var(--r-md);
 }
 
 .loading {
-  font-size: 18px;
-  color: var(--muted);
+  font: 600 18px var(--font-display);
+  color: var(--bone-dim);
 }
 
 .problem {
@@ -95,22 +125,22 @@ input.title:focus-visible {
   justify-items: start;
   gap: 18px;
   max-width: 560px;
-  font-size: 19px;
+  font: 600 18px/1.45 var(--font-display);
 }
 
 /* Workspace: board on the left, panel on the right */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 370px;
   align-items: start;
-  gap: 18px;
+  gap: 20px;
 }
 
 .main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .panel {
@@ -118,11 +148,12 @@ input.title:focus-visible {
   top: 16px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  padding: 14px 18px 4px;
-  background: var(--head);
-  border: 3px solid var(--gold);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  padding: 16px 20px 6px;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-card);
 }
 
 @media (max-width: 1100px) {
@@ -136,16 +167,26 @@ input.title:focus-visible {
   }
 }
 
+/* Tabs: a segmented control in the panel, pills for the rounds. */
 .panelTabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 2px;
+  margin-bottom: 18px;
+  padding: 4px;
+  background: rgba(2, 10, 8, 0.45);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .panelTabs .panelTab {
-  padding: 5px 11px;
-  font-size: 14px;
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 6px 7px;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  box-shadow: none;
 }
 
 .panelTab,
@@ -153,26 +194,31 @@ input.title:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  font: 500 15px var(--font-body);
-  color: var(--text);
+  padding: 7px 16px;
+  font: 600 14.5px/1.2 var(--font-ui);
+  color: var(--bone-dim);
   background: transparent;
-  border: 1.5px solid var(--muted);
+  border: 0;
   border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .panelTab:hover,
 .roundTab:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--text);
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .panelTab[aria-pressed='true'],
 .roundTab[aria-pressed='true'] {
-  color: var(--head);
-  background: var(--gold);
-  border-color: var(--gold);
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 /* Rounds */
@@ -192,8 +238,7 @@ input.title:focus-visible {
 }
 
 .roundTab {
-  font-family: var(--font-slab);
-  font-weight: 400;
+  font: 700 15px/1.2 var(--font-display);
 }
 
 .roundTools {
@@ -203,14 +248,20 @@ input.title:focus-visible {
 }
 
 .roundName {
-  width: 200px;
-  padding: 6px 8px;
-  font: 500 16px var(--font-body);
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
-  border: 0;
-  border-bottom: 2px solid var(--gold);
-  border-radius: 3px;
+  width: 210px;
+  min-width: 0;
+  padding: 6px 12px;
+  font: 500 15px var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-sm);
+}
+
+.roundName:focus-visible {
+  outline: none;
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
 }
 
 /* Who else is here */
@@ -224,8 +275,9 @@ input.title:focus-visible {
   height: 18px;
   display: inline-grid;
   place-items: center;
-  font: 700 11px var(--font-body);
-  color: var(--head);
+  font: 800 10.5px var(--font-display);
+  color: #0b1512;
   background: var(--who);
   border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--night-800);
 }

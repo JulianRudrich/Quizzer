@@ -1,14 +1,14 @@
 .card {
-  padding: clamp(22px, 5vw, 34px);
-  background: var(--head);
-  border: 3px solid var(--gold);
-  border-radius: var(--radius-card);
+  padding: clamp(20px, 4vw, 30px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-card);
 }
 
 .title {
-  margin: 0 0 14px;
-  font-family: var(--font-slab);
-  font-weight: 400;
-  font-size: 24px;
+  margin: 0 0 18px;
+  font: 700 21px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--bone);
 }
