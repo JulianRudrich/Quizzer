@@ -238,7 +238,11 @@ export class Scenario {
   }
 
   hostView(): HostView {
-    return projectForHost(this.state, projectionContext(this.quiz, this.session.media));
+    return projectForHost(
+      this.state,
+      projectionContext(this.quiz, this.session.media),
+      this.session.undoLabel,
+    );
   }
 }
 

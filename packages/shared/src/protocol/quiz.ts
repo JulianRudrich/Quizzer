@@ -58,19 +58,6 @@ export type UserListResponse = z.infer<typeof UserListResponse>;
 
 // Realtime (Socket.IO) -------------------------------------------------------------------------
 
-export const AckErrorCode = z.enum([
-  'UNAUTHENTICATED',
-  'FORBIDDEN',
-  'NOT_FOUND',
-  'INVALID_PAYLOAD',
-  'RATE_LIMITED',
-  'INTERNAL',
-]);
-export type AckErrorCode = z.infer<typeof AckErrorCode>;
-
-/** Answer to every client request that takes an acknowledgement callback. */
-export type Ack<T> = { ok: true; data: T } | { ok: false; code: AckErrorCode; message?: string };
-
 /** Random ID of one open editor (tab); batch IDs count up per client. */
 export const ClientId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, 'invalid client id');
 
@@ -145,18 +132,4 @@ export interface QuizCollaboratorsEvent {
 export interface QuizClosedEvent {
   quizId: string;
   reason: 'deleted' | 'revoked';
-}
-
-export interface ServerToClientEvents {
-  'quiz:ops': (event: QuizOpsEvent) => void;
-  'quiz:presence': (event: QuizPresenceEvent) => void;
-  'quiz:collaborators': (event: QuizCollaboratorsEvent) => void;
-  'quiz:closed': (event: QuizClosedEvent) => void;
-}
-
-export interface ClientToServerEvents {
-  'quiz:join': (payload: QuizJoinPayload, ack: (result: Ack<QuizJoinResult>) => void) => void;
-  'quiz:ops': (payload: QuizOpsPayload, ack: (result: Ack<QuizOpsResult>) => void) => void;
-  'quiz:focus': (payload: QuizFocusPayload) => void;
-  'quiz:leave': (payload: QuizLeavePayload) => void;
 }

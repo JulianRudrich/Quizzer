@@ -18,6 +18,9 @@ describe('undo', () => {
     expect(s.scores()).toEqual({ anna: 0, ben: 0 });
     expect(s.question).toMatchObject({ phase: 'answer', by: 'anna', wrongs: 0, buzzWindow: null });
     expect(s.session.undoLabel).toMatchObject({ kind: 'openTile', points: 200, categoryIndex: 0 });
+    // Hosts see the label in their view.
+    expect(s.hostView().undo).toEqual(s.session.undoLabel);
+    expect(s.playerView('ben')).not.toHaveProperty('undo');
   });
 
   it('reopens a finished question', () => {

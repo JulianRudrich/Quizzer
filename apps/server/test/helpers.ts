@@ -31,6 +31,41 @@ export function createTestApp(env: Env, database: Database, deps: Omit<AppDeps, 
   return buildApp(env, { ...deps, database });
 }
 
+/**
+ * Clock for game rooms that only moves when told to: `advance` fires the timers that become due
+ * (deadlines, throttled saves) in order.
+ */
+export function manualGameClock(start = Date.parse('2026-01-01T10:00:00.000Z')) {
+  let current = start;
+  const timers = new Set<{ at: number; callback: () => void }>();
+  return {
+    now: () => current,
+    setTimer(callback: () => void, delayMs: number) {
+      const timer = { at: current + delayMs, callback };
+      timers.add(timer);
+      return () => {
+        timers.delete(timer);
+      };
+    },
+    advance(ms: number) {
+      const target = current + ms;
+      for (;;) {
+        let due: { at: number; callback: () => void } | undefined;
+        for (const timer of timers)
+          if (timer.at <= target && (!due || timer.at < due.at)) due = timer;
+        if (!due) break;
+        timers.delete(due);
+        current = Math.max(current, due.at);
+        due.callback();
+      }
+      current = target;
+    },
+    get pendingTimers() {
+      return timers.size;
+    },
+  };
+}
+
 /** A controllable clock for session expiry tests. */
 export function testClock(start = '2026-01-01T10:00:00.000Z') {
   let current = new Date(start);

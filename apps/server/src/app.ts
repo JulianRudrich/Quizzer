@@ -12,12 +12,16 @@ import { authRoutes } from './auth/routes';
 import { SessionStore } from './auth/sessions';
 import { createDatabase, type Database } from './db/client';
 import { discordSettings, type Env, publicOrigin } from './env';
+import { GameService } from './games/service';
 import { errorHandler, sendError } from './http/errors';
 import { originGuard } from './http/origin';
 import { isSpaNavigation, registerSpa } from './http/static';
 import { QuizService } from './quizzes/service';
+import { type GameClock, systemClock } from './realtime/clock';
+import { GameHub } from './realtime/gameHub';
 import { createSocketServer, sessionRoom } from './realtime/io';
 import { QuizEditorHub } from './realtime/quizEditor';
+import { gameRoutes } from './routes/games';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 import { quizRoutes } from './routes/quizzes';
@@ -26,12 +30,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 /** Deduplication state of an editor is kept this long after its last edit. */
 const EDIT_CLIENT_TTL_MS = 30 * DAY_MS;
+/** Open games without any change for this long are ended. */
+const ABANDONED_GAME_MS = DAY_MS;
 
-/** Collaborators that tests replace (database, outgoing HTTP, clock). */
+/** Collaborators that tests replace (database, outgoing HTTP, clocks). */
 export interface AppDeps {
   database?: Database;
   fetch?: typeof fetch;
   now?: () => Date;
+  /** Time and timers of game rooms; defaults to the real clock (via `now`). */
+  gameClock?: GameClock;
 }
 
 function loggerOptions(env: Env): FastifyServerOptions['logger'] {
@@ -79,7 +87,12 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   });
   const quizzes = new QuizService(database.db, now);
   const editor = new QuizEditorHub(io, quizzes, app.log);
-  io.on('connection', (socket) => editor.register(socket));
+  const games = new GameService(database.db, now);
+  const gameHub = new GameHub(games, deps.gameClock ?? systemClock(now), app.log);
+  io.on('connection', (socket) => {
+    editor.register(socket);
+    gameHub.register(socket);
+  });
   // A logged-out session must not keep live connections.
   const endSession = (tokenHash: Buffer) => io.in(sessionRoom(tokenHash)).disconnectSockets(true);
 
@@ -97,6 +110,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
       });
       await api.register(meRoutes);
       await api.register(quizRoutes, { quizzes, editor });
+      await api.register(gameRoutes, { games });
     },
     { prefix: '/api' },
   );
@@ -120,16 +134,23 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
     quizzes
       .purgeEditClients(new Date(now().getTime() - EDIT_CLIENT_TTL_MS))
       .catch((err: unknown) => app.log.warn({ err }, 'editor state purge failed'));
+    gameHub.endAbandoned(new Date(now().getTime() - ABANDONED_GAME_MS)).then(
+      (count) => count > 0 && app.log.info({ count }, 'ended abandoned games'),
+      (err: unknown) => app.log.warn({ err }, 'ending abandoned games failed'),
+    );
+    void gameHub.closeIdleRooms();
   }, PURGE_INTERVAL_MS);
   purgeTimer.unref();
 
   app.addHook('onClose', async () => {
     clearInterval(purgeTimer);
+    // Socket.IO is closed by now (preClose); every open game is written as it is.
+    await gameHub.close();
     // A database handed in by the caller (tests) is closed by the caller.
     if (!deps.database) await database.close();
   });
 
-  return Object.assign(app, { io });
+  return Object.assign(app, { io, gameHub });
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;

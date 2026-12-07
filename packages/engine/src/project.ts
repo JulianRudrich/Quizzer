@@ -23,6 +23,7 @@ import type {
   Playback,
   Presence,
   QuestionPhase,
+  UndoLabel,
 } from './types';
 
 /**
@@ -178,6 +179,8 @@ export interface HostView extends ViewBase {
   displaced: string | null;
   roundAnswered: number;
   rounds: HostRoundOverview[];
+  /** What undo would take back; the undo stack lives in the game session, not in the state. */
+  undo: UndoLabel | null;
 }
 
 export type GameView = PlayerView | HostView;
@@ -377,7 +380,11 @@ export function projectForPlayer(
 }
 
 /** View for hosts and co-hosts: additionally answers, notes and the boards of all rounds. */
-export function projectForHost(state: GameState, ctx: ProjectionContext): HostView {
+export function projectForHost(
+  state: GameState,
+  ctx: ProjectionContext,
+  undo: UndoLabel | null = null,
+): HostView {
   const base = projectBase(state, ctx);
   const question = state.progress.question;
   let hostQuestion: HostQuestion | null = null;
@@ -407,5 +414,6 @@ export function projectForHost(state: GameState, ctx: ProjectionContext): HostVi
         })),
       })),
     })),
+    undo,
   };
 }

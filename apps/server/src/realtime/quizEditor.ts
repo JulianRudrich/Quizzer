@@ -1,5 +1,4 @@
 import {
-  type Ack,
   type EditorFocus,
   type EditorPresence,
   QuizFocusPayload,
@@ -14,6 +13,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { QuizService } from '../quizzes/service';
 import type { AppServer, AppSocket } from './io';
 import { KeyedMutex } from './mutex';
+import { answer, type Reply } from './reply';
 
 export const quizRoom = (quizId: string) => `quiz:${quizId}`;
 
@@ -22,12 +22,6 @@ interface Member {
   focus: EditorFocus | null;
   /** When the member joined or last moved focus; the latest focus wins per user. */
   at: number;
-}
-
-type Reply<T> = ((result: Ack<T>) => void) | undefined;
-
-function answer<T>(reply: Reply<T>, result: Ack<T>): void {
-  if (typeof reply === 'function') reply(result);
 }
 
 /**
