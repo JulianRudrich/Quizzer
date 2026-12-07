@@ -1,4 +1,12 @@
-import type { ImageReveal, QuizClip, QuizDoc, QuizImage, QuizSide } from '@quizzer/shared';
+import {
+  type ImageReveal,
+  type QuizClip,
+  type QuizDoc,
+  type QuizImage,
+  type QuizSide,
+  type RevealVariant,
+  revealVariant,
+} from '@quizzer/shared';
 import {
   activePlayers,
   contestantColor,
@@ -34,7 +42,7 @@ import type {
  * from the quiz is spread into a view.
  */
 
-export type MediaVariant = 'main' | 'thumb' | 'poster' | `reveal-${number}`;
+export type MediaVariant = 'main' | 'thumb' | 'poster' | RevealVariant;
 
 /** Turns a media ID into a (signed) URL. */
 export type MediaUrlResolver = (mediaId: string, variant: MediaVariant) => string;
@@ -198,10 +206,14 @@ function projectImage(
   ctx: ProjectionContext,
   forHost: boolean,
 ): ViewImage {
-  const final = image.reveal === 'none' || step >= image.steps;
+  const mode = image.reveal;
+  const final = mode === 'none' || step >= image.steps;
   const shownStep = final ? image.steps : Math.max(0, step);
   return {
-    url: ctx.mediaUrl(image.mediaId, final ? 'main' : `reveal-${shownStep}`),
+    url: ctx.mediaUrl(
+      image.mediaId,
+      final ? 'main' : revealVariant({ mode, steps: image.steps, stage: shownStep }),
+    ),
     reveal: image.reveal,
     step: shownStep,
     steps: image.steps,

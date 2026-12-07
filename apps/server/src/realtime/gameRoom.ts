@@ -11,7 +11,15 @@ import {
   projectForPlayer,
   restoreGame,
 } from '@quizzer/engine';
-import type { Ack, GameCmdPayload, GameCmdResult, GameJoinResult, GameRole } from '@quizzer/shared';
+import type {
+  Ack,
+  GameCmdPayload,
+  GameCmdResult,
+  GameJoinResult,
+  GameRole,
+  QuizDoc,
+  QuizImage,
+} from '@quizzer/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GameService, GameSnapshot, StoredGame } from '../games/service';
 import { type MediaSigner, SignedUrlCache } from '../media/signing';
@@ -37,6 +45,8 @@ export interface GameRoomDeps {
   clock: GameClock;
   /** Signs the media URLs in views. */
   signer: MediaSigner;
+  /** Renders the obscured stages of the quiz's images ahead of time. */
+  prepareImages?: (images: QuizImage[]) => void;
   log: FastifyBaseLogger;
   /**
    * The room closed itself (an ended game nobody looks at any more); `saved` settles once its
@@ -47,6 +57,19 @@ export interface GameRoomDeps {
 
 /** `CLOSED`: the room was unloaded in the meantime; load the game again and retry. */
 export type JoinOutcome = Ack<GameJoinResult<GameView>> | 'CLOSED';
+
+/** The question images of a quiz that are uncovered stage by stage (answers show theirs whole). */
+function revealImages(quiz: QuizDoc): QuizImage[] {
+  const images: QuizImage[] = [];
+  for (const round of quiz.rounds) {
+    for (const category of round.categories) {
+      for (const { prompt } of category.questions) {
+        if (prompt.image && prompt.image.reveal !== 'none') images.push(prompt.image);
+      }
+    }
+  }
+  return images;
+}
 
 function finishedTiles(state: GameState): number {
   return Object.keys(state.progress.tiles).length;
@@ -102,6 +125,7 @@ export class GameRoom {
     this.session = new GameSession({ state, quiz: stored.quiz, media: stored.media });
     this.urls = new SignedUrlCache(deps.signer, () => deps.clock.now());
     this.scheduleDeadline();
+    if (this.isOpen) deps.prepareImages?.(revealImages(stored.quiz));
   }
 
   get isOpen(): boolean {
@@ -284,6 +308,7 @@ export class GameRoom {
     this.session.media = quiz.media;
     this.quizTitle = quiz.title;
     this.quizRefreshed = true;
+    this.deps.prepareImages?.(revealImages(quiz.doc));
     return null;
   }
 

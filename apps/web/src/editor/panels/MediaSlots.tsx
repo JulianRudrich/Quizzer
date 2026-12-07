@@ -1,14 +1,26 @@
 import {
+  ImageReveal,
   MEDIA_ACCEPT,
   type MediaDto,
   QuizClip,
   type QuizImage,
   type QuizSide,
+  type RevealMode,
 } from '@quizzer/shared';
-import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import type { MediaSlot } from '../../api/media';
+import { useQuery } from '@tanstack/react-query';
+import {
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { type MediaSlot, revealPreviewQuery } from '../../api/media';
 import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/Field';
+import { Segmented } from '../../components/Segmented';
 import { de } from '../../i18n/de';
 import { cx } from '../../lib/cx';
 import { formatClipTime, parseClipTime } from '../clipTime';
@@ -206,18 +218,25 @@ function ItemHeader({
 
 const roundTenth = (ms: number) => Math.round(ms / 100) * 100;
 
+const STEP_CHOICES = ['2', '3', '4', '5', '6'] as const;
+
 function ImageItem({
   questionId,
   side,
+  image,
   file,
+  onChange,
   onRemove,
 }: {
   questionId: string;
   side: Side;
+  image: QuizImage;
   file: MediaDto | undefined;
+  onChange: (image: QuizImage) => void;
   onRemove: () => void;
 }) {
   const src = file?.urls.thumb ?? file?.urls.main;
+  const ready = file?.status === 'ready' && src;
   return (
     <div className={styles.item}>
       <ItemHeader
@@ -229,10 +248,123 @@ function ImageItem({
         onRemove={onRemove}
       />
       <FileState file={file} />
-      {file?.status === 'ready' && src && (
-        <img className={styles.image} src={src} alt={t.imageAlt(sideName(side))} />
+      {ready && <img className={styles.image} src={src} alt={t.imageAlt(sideName(side))} />}
+      {/* The answer's image is shown whole: it appears with the answer. */}
+      {side === 'prompt' && (
+        <RevealSettings
+          image={image}
+          finalSrc={ready ? src : null}
+          aspect={file?.width && file.height ? file.width / file.height : null}
+          onChange={onChange}
+        />
       )}
     </div>
+  );
+}
+
+/** How the question's image is uncovered in the game: whole at once, or in blurred or pixelated stages. */
+function RevealSettings({
+  image,
+  finalSrc,
+  aspect,
+  onChange,
+}: {
+  image: QuizImage;
+  /** The processed image, once it is ready. */
+  finalSrc: string | null;
+  /** Width by height of the image, if known. */
+  aspect: number | null;
+  onChange: (image: QuizImage) => void;
+}) {
+  return (
+    <div className={styles.reveal}>
+      <div className={styles.revealRow}>
+        <span className={styles.revealLabel} aria-hidden="true">
+          {t.reveal}
+        </span>
+        <Segmented
+          size="sm"
+          label={t.reveal}
+          value={image.reveal}
+          options={ImageReveal.options.map((value) => ({ value, label: t.revealModes[value] }))}
+          onChange={(reveal) => onChange({ ...image, reveal })}
+        />
+      </div>
+      {image.reveal !== 'none' && (
+        <>
+          <div className={styles.revealRow}>
+            <span className={styles.revealLabel} aria-hidden="true">
+              {t.steps}
+            </span>
+            <Segmented
+              size="sm"
+              label={t.steps}
+              value={String(image.steps) as (typeof STEP_CHOICES)[number]}
+              options={STEP_CHOICES.map((value) => ({ value, label: value }))}
+              onChange={(steps) => onChange({ ...image, steps: Number(steps) })}
+            />
+          </div>
+          {finalSrc && (
+            <StagePreview
+              mediaId={image.mediaId}
+              mode={image.reveal}
+              steps={image.steps}
+              finalSrc={finalSrc}
+              aspect={aspect}
+            />
+          )}
+          <p className={styles.revealHint}>{t.revealHint(image.steps)}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The obscured stages side by side, then the whole image: what the players will see. */
+function StagePreview({
+  mediaId,
+  mode,
+  steps,
+  finalSrc,
+  aspect,
+}: {
+  mediaId: string;
+  mode: RevealMode;
+  steps: number;
+  finalSrc: string;
+  aspect: number | null;
+}) {
+  const { session } = useEditor();
+  const preview = useQuery(revealPreviewQuery(session.quizId, mediaId, mode, steps));
+  if (preview.isError) return <p className={styles.problem}>{t.previewFailed}</p>;
+  const stages = preview.data ?? Array.from({ length: steps }, () => null);
+  return (
+    <ol
+      className={cx(styles.stages, mode === 'pixelate' && styles.pixelated)}
+      aria-label={t.stagesLabel}
+      style={
+        {
+          '--count': steps + 1,
+          // Very tall or wide images are cut to fit the row.
+          '--aspect': Math.min(1.8, Math.max(0.75, aspect ?? 4 / 3)),
+        } as CSSProperties
+      }
+    >
+      {stages.map((url, index) => (
+        <li key={url ?? index} className={styles.stage}>
+          {url ? (
+            <img className={styles.stageImage} src={url} alt={t.stageAlt(index + 1)} />
+          ) : (
+            <span className={cx(styles.stageImage, styles.stagePending)} />
+          )}
+          <span className={styles.stageNumber}>{index + 1}</span>
+        </li>
+      ))}
+      <li className={cx(styles.stage, styles.stageWhole)}>
+        <img className={styles.stageImage} src={finalSrc} alt="" />
+        <span className={styles.stageNumber}>{t.whole}</span>
+      </li>
+    </ol>
   );
 }
 
@@ -475,7 +607,9 @@ export function SideMedia({
           <ImageItem
             questionId={questionId}
             side={side}
+            image={image}
             file={files[image.mediaId]}
+            onChange={(next) => set({ image: next })}
             onRemove={() => set({ image: null })}
           />
         )}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ImageReveal } from '../quiz/schema';
 
 const MB = 1024 * 1024;
 
@@ -67,3 +68,42 @@ export type MediaUploadError =
   | 'MEDIA_QUOTA'
   /** The file claims to be media but cannot be read. */
   | 'MEDIA_INVALID';
+
+/** How an image is hidden before it is shown in full. */
+export const RevealMode = ImageReveal.exclude(['none']);
+export type RevealMode = z.infer<typeof RevealMode>;
+
+/** One obscured stage: `blur-4-0` is the first, most hidden of four blur stages. */
+export type RevealVariant = `${RevealMode}-${number}-${number}`;
+
+export interface RevealStage {
+  mode: RevealMode;
+  /** Obscured stages in total (2–6); the image is shown in full after the last one. */
+  steps: number;
+  /** 0 is the most hidden. */
+  stage: number;
+}
+
+export function revealVariant({ mode, steps, stage }: RevealStage): RevealVariant {
+  return `${mode}-${steps}-${stage}`;
+}
+
+/** The stage a variant name stands for, or null if it is none. */
+export function parseRevealVariant(name: string): RevealStage | null {
+  const match = /^(blur|pixelate)-([2-6])-([0-5])$/.exec(name);
+  if (!match) return null;
+  const steps = Number(match[2]);
+  const stage = Number(match[3]);
+  return stage < steps ? { mode: match[1] as RevealMode, steps, stage } : null;
+}
+
+/** GET /api/quizzes/:id/media/:mediaId/reveal: the editor's preview of the stages. */
+export const RevealPreviewQuery = z.object({
+  mode: RevealMode,
+  steps: z.coerce.number().int().min(2).max(6),
+});
+export type RevealPreviewQuery = z.infer<typeof RevealPreviewQuery>;
+
+/** Signed URLs of the obscured stages, most hidden first. */
+export const RevealPreviewResponse = z.object({ stages: z.array(z.string()) });
+export type RevealPreviewResponse = z.infer<typeof RevealPreviewResponse>;

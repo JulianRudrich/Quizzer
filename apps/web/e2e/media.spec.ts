@@ -54,6 +54,22 @@ test('an author adds an image and a sound, and the game plays them for everyone'
     await expectLoaded(promptMedia.getByRole('img', { name: 'Bild zur Frage' }));
     await expect(promptMedia.getByText('dino.png')).toBeVisible();
 
+    // It is uncovered in three pixelated stages; the editor previews them.
+    await promptMedia
+      .getByRole('group', { name: 'Aufdecken' })
+      .getByRole('button', { name: 'Verpixelt' })
+      .click();
+    await promptMedia
+      .getByRole('group', { name: 'Stufen' })
+      .getByRole('button', { name: '3', exact: true })
+      .click();
+    const stages = promptMedia.getByRole('list', { name: 'Vorschau der Stufen' });
+    await expectLoaded(stages.getByRole('img', { name: 'Stufe 3' }));
+    await expect(stages.getByRole('img', { name: 'Stufe 1' })).toHaveAttribute(
+      'src',
+      /\/pixelate-3-0\?e=\d+&s=[\w-]+$/,
+    );
+
     // … and a sound for the answer, which the server converts first.
     const answerMedia = host.page.getByRole('group', { name: 'Medien – Antwort' });
     await answerMedia
@@ -85,11 +101,25 @@ test('an author adds an image and a sound, and the game plays them for everyone'
     await host.page.getByRole('button', { name: 'Spiel starten' }).click();
     await host.page.getByRole('button', { name: 'Geschichte für 200' }).click();
 
-    // Both see the question's image; the player gets nothing of the answer yet.
+    // Both see the question's image in its first stage, the host the whole image as well; the
+    // player gets nothing of the answer yet.
     for (const page of [host.page, anna.page]) {
       await expect(question(page)).toContainText('Welcher Dino ist das?');
       await expectLoaded(question(page).getByRole('img', { name: 'Bild zur Frage' }));
+      await expect(question(page).getByRole('status', { name: 'Stufe 1 von 3' })).toBeVisible();
     }
+    const staged = question(anna.page).getByRole('img', { name: 'Bild zur Frage' });
+    await expect(staged).toHaveAttribute('src', /\/pixelate-3-0\?/);
+    await expectLoaded(
+      question(host.page).getByRole('img', { name: 'Das ganze Bild – siehst nur du' }),
+    );
+    await expect(question(anna.page).getByRole('img', { name: /siehst nur du/ })).toHaveCount(0);
+
+    // The host uncovers it a stage further.
+    await question(host.page).getByRole('button', { name: 'Feiner' }).click();
+    await expect(staged).toHaveAttribute('src', /\/pixelate-3-1\?/);
+    await expectLoaded(staged);
+    await expect(question(anna.page).getByRole('status', { name: 'Stufe 2 von 3' })).toBeVisible();
     await expect(question(anna.page)).not.toContainText('Ein T-Rex');
     await expect(question(anna.page).getByText('Audio-Clip')).toHaveCount(0);
     await expect(anna.page.locator('video[src]')).toHaveCount(0);
@@ -97,6 +127,8 @@ test('an author adds an image and a sound, and the game plays them for everyone'
     // After the reveal everyone's browser loads the sound; the host sees when all are ready.
     await host.page.getByRole('button', { name: 'Antwort zeigen' }).click();
     await expect(question(anna.page).getByLabel('Antwort')).toHaveText('Ein T-Rex');
+    // With the answer, the whole image.
+    await expect(staged).toHaveAttribute('src', /\/main\?/);
     await expect(question(anna.page).getByText('Bereit', { exact: true })).toBeVisible();
     await expect(question(host.page).getByText('Alle bereit', { exact: true })).toBeVisible();
 

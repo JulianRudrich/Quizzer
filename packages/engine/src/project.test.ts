@@ -87,7 +87,7 @@ describe('player view', () => {
     const s = mediaGame().open('r0c0q0');
     const image = () => s.playerView('ben').question?.prompt.image;
     expect(image()).toEqual({
-      url: '/m/img-p-r0c0q0/reveal-0?s=sig',
+      url: '/m/img-p-r0c0q0/blur-3-0?s=sig',
       reveal: 'blur',
       step: 0,
       steps: 3,
@@ -95,7 +95,7 @@ describe('player view', () => {
       fullUrl: null,
     });
     s.host({ type: 'setImageStep', step: 2 });
-    expect(image()?.url).toBe('/m/img-p-r0c0q0/reveal-2?s=sig');
+    expect(image()?.url).toBe('/m/img-p-r0c0q0/blur-3-2?s=sig');
     s.host({ type: 'setImageStep', step: 3 });
     expect(image()).toMatchObject({ url: '/m/img-p-r0c0q0/main?s=sig', final: true });
   });

@@ -8,6 +8,8 @@ import { run } from '../src/media/run';
 export interface MediaFixtures {
   /** 64 × 48 PNG. */
   png: Buffer;
+  /** 320 × 240 PNG of noise: plenty of detail for blurring and pixelating. */
+  photo: Buffer;
   /** 60 × 40 JPEG whose EXIF orientation (6) turns it into a 40 × 60 portrait. */
   rotatedJpeg: Buffer;
   /** One second of a sine tone as WAV (becomes AAC). */
@@ -38,6 +40,17 @@ export async function makeMediaFixtures(): Promise<MediaFixtures> {
   try {
     const png = await sharp({
       create: { width: 64, height: 48, channels: 3, background: '#3a7' },
+    })
+      .png()
+      .toBuffer();
+    const photo = await sharp({
+      create: {
+        width: 320,
+        height: 240,
+        channels: 3,
+        background: '#000',
+        noise: { type: 'gaussian', mean: 128, sigma: 60 },
+      },
     })
       .png()
       .toBuffer();
@@ -77,6 +90,7 @@ export async function makeMediaFixtures(): Promise<MediaFixtures> {
 
     return {
       png,
+      photo,
       rotatedJpeg,
       wav: await readFile(path('tone.wav')),
       mp3: await readFile(path('tone.mp3')),

@@ -557,6 +557,96 @@ describe('media in the question', () => {
     expect(screen.queryByRole('button', { name: 'Vergrößerung schließen' })).toBeNull();
   });
 
+  describe('in stages', () => {
+    // r0c0q0 («C:r0c0» für 100) of the media fixture: a blurred image in three stages.
+    const stagedGame = () => {
+      const quiz = buildQuiz({ media: true });
+      const game = scenario({ quiz });
+      game.session.media = fixtureMediaInfo(quiz);
+      return game.join('anna', 'ben').start({ turn: 'anna' }).open('r0c0q0');
+    };
+    const staged = () => screen.getByRole('dialog', { name: '«C:r0c0» für 100' });
+    const shown = () => within(staged()).getByRole('img', { name: 'Bild zur Frage' });
+    const stage = (step: number) => `/m/img-p-r0c0q0/blur-3-${step}?s=sig`;
+    const whole = '/m/img-p-r0c0q0/main?s=sig';
+
+    it('lets the host uncover the image stage by stage, seeing all of it meanwhile', async () => {
+      const game = stagedGame();
+      await openGame(game.hostView());
+      expect(shown().getAttribute('src')).toBe(stage(0));
+      expect(within(staged()).getByRole('status', { name: 'Stufe 1 von 3' })).toBeTruthy();
+      const inset = within(staged()).getByRole('img', { name: 'Das ganze Bild – siehst nur du' });
+      expect(inset.getAttribute('src')).toBe(whole);
+      const controls = within(staged()).getByRole('group', { name: 'Bild aufdecken' });
+      expect(button('Eine Stufe zurück', controls).hasAttribute('disabled')).toBe(true);
+
+      fireEvent.click(button('Schärfer', controls));
+      await expectCommand(
+        { type: 'setImageStep', step: 1 },
+        () => game.host({ type: 'setImageStep', step: 1 }),
+        () => game.hostView(),
+      );
+      expect(shown().getAttribute('src')).toBe(stage(1));
+      expect(within(staged()).getByRole('status', { name: 'Stufe 2 von 3' })).toBeTruthy();
+
+      fireEvent.click(button('Ganz zeigen', controls));
+      await expectCommand(
+        { type: 'setImageStep', step: 3 },
+        () => game.host({ type: 'setImageStep', step: 3 }),
+        () => game.hostView(),
+      );
+      expect(shown().getAttribute('src')).toBe(whole);
+      expect(within(staged()).queryByRole('status', { name: /^Stufe/ })).toBeNull();
+      expect(within(staged()).queryByRole('img', { name: /siehst nur du/ })).toBeNull();
+      expect(within(controls).getByText('Ganz zu sehen')).toBeTruthy();
+      expect(button('Schärfer', controls).hasAttribute('disabled')).toBe(true);
+
+      // One stage back.
+      fireEvent.click(button('Eine Stufe zurück', controls));
+      await expectCommand(
+        { type: 'setImageStep', step: 2 },
+        () => game.host({ type: 'setImageStep', step: 2 }),
+        () => game.hostView(),
+      );
+      expect(shown().getAttribute('src')).toBe(stage(2));
+      // The large view shows the host the whole image.
+      fireEvent.click(button('Bild vergrößern', staged()));
+      expect(button('Vergrößerung schließen').querySelector('img')?.getAttribute('src')).toBe(
+        whole,
+      );
+    });
+
+    it('shows players the stage only, and fades each new stage in over the last', async () => {
+      const game = stagedGame();
+      await openGame(game.playerView('ben'));
+      expect(shown().getAttribute('src')).toBe(stage(0));
+      expect(within(staged()).getByRole('status', { name: 'Stufe 1 von 3' })).toBeTruthy();
+      expect(within(staged()).queryByRole('group', { name: 'Bild aufdecken' })).toBeNull();
+      expect(within(staged()).queryByRole('img', { name: /siehst nur du/ })).toBeNull();
+      fireEvent.click(button('Bild vergrößern', staged()));
+      const close = button('Vergrößerung schließen');
+      expect(close.querySelector('img')?.getAttribute('src')).toBe(stage(0));
+      fireEvent.click(close);
+
+      fireEvent.load(shown());
+      game.host({ type: 'setImageStep', step: 1 });
+      await update(game.playerView('ben'));
+      // The new stage loads on top; the last one stays visible below until it has faded in.
+      const layers = () =>
+        [...staged().querySelectorAll('img')].map((img) => img.getAttribute('src'));
+      expect(layers()).toEqual([stage(0), stage(1)]);
+      expect(shown().getAttribute('src')).toBe(stage(1));
+      fireEvent.load(shown());
+      await waitFor(() => expect(layers()).toEqual([stage(1)]), { timeout: 2000 });
+
+      // The answer shows the whole image.
+      game.reveal();
+      await update(game.playerView('ben'));
+      expect(shown().getAttribute('src')).toBe(whole);
+      expect(within(staged()).queryByRole('status', { name: /^Stufe/ })).toBeNull();
+    });
+  });
+
   it('asks for a click when the browser holds the sound back', async () => {
     const play = vi
       .spyOn(HTMLMediaElement.prototype, 'play')

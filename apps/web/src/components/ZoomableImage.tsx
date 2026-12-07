@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import styles from './ZoomableImage.module.css';
@@ -12,6 +12,7 @@ export function ZoomableImage({
   zoomSrc = src,
   label,
   className,
+  children,
 }: {
   src: string;
   /** A larger version for the large view, e.g. the full image behind a thumbnail. */
@@ -19,6 +20,8 @@ export function ZoomableImage({
   label: string;
   /** Size and look of the image in place. */
   className?: string;
+  /** Shown in place instead of the plain image (which still opens the large view). */
+  children?: ReactNode;
 }) {
   const [zoomed, setZoomed] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -45,12 +48,18 @@ export function ZoomableImage({
 
   return (
     <div className={styles.figure}>
-      <img
-        className={cx(styles.image, className)}
-        src={src}
-        alt={label}
-        onClick={() => setZoomed(true)}
-      />
+      {children === undefined ? (
+        <img
+          className={cx(styles.image, className)}
+          src={src}
+          alt={label}
+          onClick={() => setZoomed(true)}
+        />
+      ) : (
+        <div className={cx(styles.image, className)} onClick={() => setZoomed(true)}>
+          {children}
+        </div>
+      )}
       <button
         ref={opener}
         type="button"

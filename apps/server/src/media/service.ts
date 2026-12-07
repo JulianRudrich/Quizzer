@@ -3,7 +3,16 @@ import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { type Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { MEDIA_LIMITS, type MediaDto, type MediaUploadError } from '@quizzer/shared';
+import {
+  MEDIA_LIMITS,
+  type MediaDto,
+  type MediaUploadError,
+  parseRevealVariant,
+  type QuizImage,
+  type RevealMode,
+  type RevealStage,
+  revealVariant,
+} from '@quizzer/shared';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { fileTypeFromFile } from 'file-type';
@@ -18,6 +27,7 @@ import {
   processVideo,
 } from './processor';
 import { SerialQueue } from './queue';
+import { renderReveal } from './reveal';
 import { ProcessError } from './run';
 import type { MediaSigner } from './signing';
 import { isMediaId } from './statuses';
@@ -137,6 +147,10 @@ export class MediaService {
   /** Variants of ready files: they never change, so serving them needs no query. */
   private readonly variantCache = new Map<string, MediaVariants>();
   private readonly settledListeners: Array<(mediaId: string) => Promise<void>> = [];
+  /** Image stages being rendered right now, by target path (requests share the work). */
+  private readonly rendering = new Map<string, Promise<void>>();
+  /** Stages rendered ahead of time, one after the other. */
+  private preparing: Promise<void> = Promise.resolve();
 
   constructor(private readonly options: MediaServiceOptions) {}
 
@@ -202,12 +216,17 @@ export class MediaService {
     return rows.map((row) => this.toDto(row));
   }
 
-  /** Where a variant of a ready file is on disk; null if there is none. */
+  /**
+   * Where a variant of a ready file is on disk; null if there is none. The obscured stages of
+   * an image (`blur-4-0` …) are rendered on first use and kept next to the image.
+   */
   async variantFile(
     mediaId: string,
     variant: string,
   ): Promise<{ path: string; mime: string } | null> {
     if (!isMediaId(mediaId)) return null;
+    const reveal = parseRevealVariant(variant);
+    if (reveal) return this.revealFile(mediaId, reveal);
     let variants = this.variantCache.get(mediaId);
     if (!variants) {
       const [row] = await this.db
@@ -229,6 +248,58 @@ export class MediaService {
     return { path: this.options.storage.pathOf(mediaId, entry.file), mime: entry.mime };
   }
 
+  /** The file of an obscured stage, rendered if it is not there yet; null if not an image. */
+  private async revealFile(
+    mediaId: string,
+    stage: RevealStage,
+  ): Promise<{ path: string; mime: string } | null> {
+    const main = await this.variantFile(mediaId, 'main');
+    if (!main?.mime.startsWith('image/')) return null;
+    const { storage, log } = this.options;
+    const path = storage.pathOf(mediaId, `${revealVariant(stage)}.webp`);
+    if (!(await storage.exists(path))) {
+      let pending = this.rendering.get(path);
+      if (!pending) {
+        pending = renderReveal(main.path, path, stage).finally(() => this.rendering.delete(path));
+        this.rendering.set(path, pending);
+      }
+      try {
+        await pending;
+      } catch (err) {
+        log.warn({ err, mediaId, stage }, 'rendering an image stage failed');
+        return null;
+      }
+    }
+    return { path, mime: 'image/webp' };
+  }
+
+  /**
+   * Renders the obscured stages of these images ahead of time, one after the other, so they
+   * show up at once when a question opens. Failures only cost the head start.
+   */
+  prepareReveals(images: Iterable<QuizImage>): void {
+    for (const image of images) {
+      if (image.reveal === 'none') continue;
+      for (let stage = 0; stage < image.steps; stage++) {
+        const variant = revealVariant({ mode: image.reveal, steps: image.steps, stage });
+        this.preparing = this.preparing.then(async () => {
+          if (this.abort.signal.aborted) return;
+          await this.variantFile(image.mediaId, variant).catch(() => null);
+        });
+      }
+    }
+  }
+
+  /** Signed URLs of an image's obscured stages for the editor's preview; null if no image. */
+  async revealPreview(mediaId: string, mode: RevealMode, steps: number): Promise<string[] | null> {
+    const main = await this.variantFile(mediaId, 'main');
+    if (!main?.mime.startsWith('image/')) return null;
+    const now = this.options.now().getTime();
+    return Array.from({ length: steps }, (_, stage) =>
+      this.options.signer.urlFor(mediaId, revealVariant({ mode, steps, stage }), now),
+    );
+  }
+
   /** Picks up files whose processing a restart interrupted. */
   async resume(): Promise<number> {
     const rows = await this.db
@@ -240,15 +311,17 @@ export class MediaService {
     return rows.length;
   }
 
-  /** Settles once nothing is waiting for processing (tests). */
-  idle(): Promise<void> {
-    return this.queue.idle();
+  /** Settles once nothing is waiting for processing or rendering ahead of time (tests). */
+  async idle(): Promise<void> {
+    await this.queue.idle();
+    await this.preparing;
   }
 
   /** Stops processing; interrupted files stay `processing` and continue after a restart. */
   async close(): Promise<void> {
     this.abort.abort();
     await this.queue.idle();
+    await this.preparing;
   }
 
   toDto(row: MediaRow): MediaDto {

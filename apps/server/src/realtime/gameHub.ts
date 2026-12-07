@@ -7,6 +7,7 @@ import {
   type GameJoinResult,
   GameLeavePayload,
   GameUndoPayload,
+  type QuizImage,
 } from '@quizzer/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { MediaSigner } from '../media/signing';
@@ -32,6 +33,8 @@ export class GameHub {
     private readonly clock: GameClock,
     private readonly signer: MediaSigner,
     private readonly log: FastifyBaseLogger,
+    /** Renders the obscured stages of a quiz's images ahead of its questions. */
+    private readonly prepareImages?: (images: QuizImage[]) => void,
   ) {}
 
   register(socket: AppSocket): void {
@@ -168,6 +171,7 @@ export class GameHub {
       clock: this.clock,
       signer: this.signer,
       log: this.log,
+      prepareImages: this.prepareImages,
       onClosed: (closed, saved) => {
         if (this.rooms.get(closed.id) === closed) this.rooms.delete(closed.id);
         const done = saved.finally(() => {

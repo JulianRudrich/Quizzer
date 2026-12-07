@@ -1,9 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { RevealVariant } from '@quizzer/shared';
 
-/** What `/m/<id>/<variant>` serves; `reveal-<n>` are the stages of an obscured image. */
-export type MediaVariantName = 'main' | 'thumb' | 'poster' | `reveal-${number}`;
+/**
+ * What `/m/<id>/<variant>` serves; `blur-4-0` and the like are the stages of an obscured image
+ * (see `parseRevealVariant`).
+ */
+export type MediaVariantName = 'main' | 'thumb' | 'poster' | RevealVariant;
 
-export const VARIANT_PATTERN = /^(main|thumb|poster|reveal-[0-9])$/;
+export const VARIANT_PATTERN = /^(main|thumb|poster|(blur|pixelate)-[2-6]-[0-5])$/;
 
 const HOUR_MS = 60 * 60 * 1000;
 

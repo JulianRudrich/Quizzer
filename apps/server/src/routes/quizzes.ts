@@ -5,6 +5,8 @@ import {
   docMediaIds,
   QuizListResponse,
   QuizMediaResponse,
+  RevealPreviewQuery,
+  RevealPreviewResponse,
   UserListResponse,
 } from '@quizzer/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -22,6 +24,7 @@ export interface QuizRoutesOptions {
 }
 
 const QuizParams = z.object({ id: z.uuid() });
+const QuizMediaParams = z.object({ id: z.uuid(), mediaId: z.uuid() });
 const CollaboratorParams = z.object({ id: z.uuid(), userId: z.uuid() });
 
 function quizError(code: QuizError, forbidden = 'Only the owner may do this'): HttpError {
@@ -82,6 +85,28 @@ export const quizRoutes: FastifyPluginAsyncZod<QuizRoutesOptions> = async (
       const quiz = await quizzes.docForAuthor(request.params.id, requireUser(request).id);
       if (!quiz.ok) throw quizError(quiz.code, 'Only authors may do this');
       return { media: await media.list(docMediaIds(quiz.doc)) };
+    },
+  );
+
+  /** The obscured stages of one of the quiz's images, to preview a reveal (authors only). */
+  app.get(
+    '/quizzes/:id/media/:mediaId/reveal',
+    {
+      schema: {
+        params: QuizMediaParams,
+        querystring: RevealPreviewQuery,
+        response: { 200: RevealPreviewResponse },
+      },
+    },
+    async (request) => {
+      const { id, mediaId } = request.params;
+      const quiz = await quizzes.docForAuthor(id, requireUser(request).id);
+      if (!quiz.ok) throw quizError(quiz.code, 'Only authors may do this');
+      const stages = docMediaIds(quiz.doc).has(mediaId)
+        ? await media.revealPreview(mediaId, request.query.mode, request.query.steps)
+        : null;
+      if (!stages) throw new HttpError(404, 'NOT_FOUND', 'No image of this quiz');
+      return { stages };
     },
   );
 

@@ -24,7 +24,7 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-type Handler = (init: RequestInit | undefined) => Response;
+type Handler = (init: RequestInit | undefined, url: string) => Response;
 
 /**
  * Replaces fetch with a tiny router: keys look like "GET /api/me". Unknown routes answer 404.
@@ -36,7 +36,7 @@ export function mockApi(handlers: Record<string, Handler>) {
     const method = (init?.method ?? 'GET').toUpperCase();
     const handler = handlers[`${method} ${url.split('?')[0]}`];
     return Promise.resolve(
-      handler ? handler(init) : jsonResponse({ ok: false, code: 'NOT_FOUND' }, 404),
+      handler ? handler(init, url) : jsonResponse({ ok: false, code: 'NOT_FOUND' }, 404),
     );
   });
   vi.stubGlobal('fetch', fetchMock);

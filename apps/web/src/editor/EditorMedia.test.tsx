@@ -60,6 +60,16 @@ beforeEach(() => {
     'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
     'GET /api/users': () => jsonResponse({ users: [anna, ben] }),
     [`GET /api/quizzes/${QUIZ_ID}/media`]: () => jsonResponse({ media: listed }),
+    [`GET /api/quizzes/${QUIZ_ID}/media/${IMAGE_ID}/reveal`]: (_init, url) => {
+      const query = new URL(url, 'http://localhost').searchParams;
+      const steps = Number(query.get('steps'));
+      return jsonResponse({
+        stages: Array.from(
+          { length: steps },
+          (_, stage) => `/m/${IMAGE_ID}/${query.get('mode')}-${steps}-${stage}?e=1&s=x`,
+        ),
+      });
+    },
   });
 });
 
@@ -92,6 +102,9 @@ async function nextOps(): Promise<QuizOp[]> {
 }
 
 const promptMedia = () => screen.getByRole('group', { name: 'Medien – Frage' });
+
+const button = (name: string, container: HTMLElement) =>
+  within(container).getByRole('button', { name });
 
 function pick(label: RegExp, chosen: File) {
   const input = within(promptMedia()).getByLabelText(label);
@@ -132,6 +145,72 @@ describe('media in the editor', () => {
       { timeout: 4000 },
     );
     expect(image.getAttribute('src')).toBe(`/m/${IMAGE_ID}/thumb?e=1&s=x`);
+  });
+
+  it('uncovers the question image in stages if asked to, with a preview of them', async () => {
+    listed = [ready()];
+    await openEditor({ image: { mediaId: IMAGE_ID, reveal: 'none', steps: 4 } });
+    const modes = await within(promptMedia()).findByRole('group', { name: 'Aufdecken' });
+    expect(button('Sofort ganz', modes).getAttribute('aria-pressed')).toBe('true');
+    expect(within(promptMedia()).queryByRole('group', { name: 'Stufen' })).toBeNull();
+
+    fireEvent.click(button('Unscharf', modes));
+    expect(await nextOps()).toEqual([
+      {
+        type: 'setQuestion',
+        questionId: FIRST_QUESTION,
+        prompt: { image: { mediaId: IMAGE_ID, reveal: 'blur', steps: 4 } },
+      },
+    ]);
+    const preview = within(promptMedia()).getByRole('list', { name: 'Vorschau der Stufen' });
+    await waitFor(() => expect(within(preview).getAllByRole('img')).toHaveLength(4));
+    expect(within(preview).getByRole('img', { name: 'Stufe 1' }).getAttribute('src')).toBe(
+      `/m/${IMAGE_ID}/blur-4-0?e=1&s=x`,
+    );
+    // The last entry is the whole image.
+    expect(within(preview).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(preview).getByText('ganz')).toBeTruthy();
+
+    const steps = within(promptMedia()).getByRole('group', { name: 'Stufen' });
+    fireEvent.click(button('6', steps));
+    expect(await nextOps()).toEqual([
+      {
+        type: 'setQuestion',
+        questionId: FIRST_QUESTION,
+        prompt: { image: { mediaId: IMAGE_ID, reveal: 'blur', steps: 6 } },
+      },
+    ]);
+    await waitFor(() => expect(within(preview).getAllByRole('img')).toHaveLength(6));
+    expect(within(promptMedia()).getByText(/nach Stufe 6 ist es ganz zu sehen/)).toBeTruthy();
+
+    fireEvent.click(button('Verpixelt', modes));
+    expect(await nextOps()).toEqual([
+      {
+        type: 'setQuestion',
+        questionId: FIRST_QUESTION,
+        prompt: { image: { mediaId: IMAGE_ID, reveal: 'pixelate', steps: 6 } },
+      },
+    ]);
+    await waitFor(() =>
+      expect(within(preview).getByRole('img', { name: 'Stufe 6' }).getAttribute('src')).toBe(
+        `/m/${IMAGE_ID}/pixelate-6-5?e=1&s=x`,
+      ),
+    );
+  });
+
+  it('shows the answer image whole: it has no stages', async () => {
+    listed = [ready()];
+    const quizImage: QuizImage = { mediaId: IMAGE_ID, reveal: 'none', steps: 4 };
+    const quiz = quizDetail();
+    quiz.doc.rounds[0]!.categories[0]!.questions[0]!.answer.image = quizImage;
+    renderRoute(`/quizzes/${QUIZ_ID}/edit`);
+    await waitFor(() => expect(socket.has('quiz:join')).toBe(true));
+    const request = socket.take('quiz:join');
+    await server(() => request.resolve(joinAck(quiz)));
+    fireEvent.click(await screen.findByRole('button', { name: /^Geschichte für 200/ }));
+    const answerMedia = screen.getByRole('group', { name: 'Medien – Antwort' });
+    await within(answerMedia).findByRole('img', { name: 'Bild zur Antwort' });
+    expect(within(answerMedia).queryByRole('group', { name: 'Aufdecken' })).toBeNull();
   });
 
   it('checks files before uploading and explains refusals', async () => {

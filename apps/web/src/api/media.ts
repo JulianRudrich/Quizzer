@@ -5,6 +5,8 @@ import {
   type MediaDto,
   MediaUploadResponse,
   QuizMediaResponse,
+  type RevealMode,
+  RevealPreviewResponse,
 } from '@quizzer/shared';
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { ApiError, apiGet } from './client';
@@ -82,5 +84,27 @@ export function quizMediaQuery(quizId: string, ids: readonly string[]) {
       (await apiGet(`/api/quizzes/${quizId}/media`, QuizMediaResponse, { signal })).media,
     enabled: ids.length > 0,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Signed links of an image's obscured stages, for the editor's preview (authors only). */
+export function revealPreviewQuery(
+  quizId: string,
+  mediaId: string,
+  mode: RevealMode,
+  steps: number,
+) {
+  return queryOptions({
+    queryKey: ['reveal-preview', quizId, mediaId, mode, steps],
+    queryFn: async ({ signal }) =>
+      (
+        await apiGet(
+          `/api/quizzes/${quizId}/media/${mediaId}/reveal?mode=${mode}&steps=${steps}`,
+          RevealPreviewResponse,
+          { signal },
+        )
+      ).stages,
+    // The links are valid for hours.
+    staleTime: 60 * 60 * 1000,
   });
 }

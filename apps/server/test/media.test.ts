@@ -14,6 +14,7 @@ import {
   type QuizOp,
   type QuizOpsResult,
   type QuizSummary,
+  type RevealPreviewResponse,
 } from '@quizzer/shared';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
@@ -430,6 +431,59 @@ describe('serving', () => {
   });
 });
 
+describe('obscured image stages', () => {
+  const signer = new MediaSigner(mediaSigningSecret(testEnv()));
+  const stage = (id: string, variant: Parameters<MediaSigner['urlFor']>[1]) =>
+    get(signer.urlFor(id, variant, clock.now().getTime()));
+  const redSpread = async (body: Buffer) => (await sharp(body).stats()).channels[0]!.stdev;
+
+  it('renders a stage on first use and keeps it', async () => {
+    const dto = await uploaded(anna, fixtures.photo);
+    await processed(dto.id);
+    const main = await stage(dto.id, 'main');
+
+    const pixelated = await stage(dto.id, 'pixelate-4-0');
+    expect(pixelated.statusCode).toBe(200);
+    expect(pixelated.headers['content-type']).toBe('image/webp');
+    // Six blocks across, as large as the image.
+    expect(await sharp(pixelated.rawPayload).metadata()).toMatchObject({ width: 320, height: 240 });
+    expect(await redSpread(pixelated.rawPayload)).toBeLessThan(
+      (await redSpread(main.rawPayload)) / 4,
+    );
+
+    const blurred = await stage(dto.id, 'blur-4-0');
+    expect(blurred.statusCode).toBe(200);
+    expect((await sharp(blurred.rawPayload).metadata()).width).toBe(320);
+    expect(await redSpread(blurred.rawPayload)).toBeLessThan(
+      (await redSpread(main.rawPayload)) / 4,
+    );
+    // Later stages show more.
+    const later = await stage(dto.id, 'blur-4-3');
+    expect(await redSpread(later.rawPayload)).toBeGreaterThan(await redSpread(blurred.rawPayload));
+
+    expect(await filesOf(dto.id)).toEqual(
+      expect.arrayContaining(['blur-4-0.webp', 'blur-4-3.webp', 'pixelate-4-0.webp']),
+    );
+    // Not rendered again: the same file answers.
+    expect((await stage(dto.id, 'blur-4-0')).headers.etag).toBe(blurred.headers.etag);
+  });
+
+  it('opens only the stage a link names, and only for images', async () => {
+    const dto = await uploaded(anna, fixtures.photo);
+    const sound = await uploaded(anna, fixtures.wav);
+    await processed(sound.id);
+    const url = signer.urlFor(dto.id, 'blur-4-0', clock.now().getTime());
+    expect((await get(url)).statusCode).toBe(200);
+    expect((await get(url.replace('/blur-4-0?', '/blur-4-3?'))).statusCode).toBe(403);
+    expect((await get(url.replace('/blur-4-0?', '/main?'))).statusCode).toBe(403);
+    expect((await get(url.replace('/blur-4-0?', '/blur-9-0?'))).statusCode).toBe(403);
+    // Signed, but there is no such stage, or nothing to obscure.
+    expect((await stage(dto.id, 'blur-4-4')).statusCode).toBe(404);
+    expect((await stage(sound.id, 'blur-4-0')).statusCode).toBe(404);
+    expect((await stage(randomUUID(), 'pixelate-2-1')).statusCode).toBe(404);
+  });
+});
+
 describe('in quizzes', () => {
   it('lists the files of a quiz for its authors only', async () => {
     const dto = await uploaded(anna, fixtures.png);
@@ -451,6 +505,42 @@ describe('in quizzes', () => {
     expect(
       (await get(`/api/quizzes/${randomUUID()}/media`, { cookie: anna.cookie })).statusCode,
     ).toBe(404);
+  });
+
+  it('previews the stages of an image for its authors', async () => {
+    const image = await uploaded(anna, fixtures.photo);
+    const sound = await uploaded(anna, fixtures.wav);
+    const unused = await uploaded(anna, fixtures.png);
+    await processed(sound.id);
+    const quiz = await createQuiz(anna);
+    const doc = (await storedQuiz(quiz.id)).doc;
+    firstQuestion(doc).prompt.image = { mediaId: image.id, reveal: 'pixelate', steps: 3 };
+    firstQuestion(doc).prompt.clip = { kind: 'audio', mediaId: sound.id };
+    await storeDoc(database, quiz.id, doc);
+    const preview = (user: TestUser, mediaId: string, query = 'mode=pixelate&steps=3') =>
+      app.inject({
+        method: 'GET',
+        url: `/api/quizzes/${quiz.id}/media/${mediaId}/reveal?${query}`,
+        headers: { cookie: user.cookie },
+      });
+
+    const res = await preview(anna, image.id);
+    expect(res.statusCode, res.body).toBe(200);
+    const { stages } = res.json<RevealPreviewResponse>();
+    expect(stages).toHaveLength(3);
+    stages.forEach((url, index) =>
+      expect(url).toMatch(new RegExp(`^/m/${image.id}/pixelate-3-${index}\\?e=\\d+&s=[\\w-]+$`)),
+    );
+    expect((await get(stages[2]!)).statusCode).toBe(200);
+    // Settings that are not saved yet: the editor previews them while choosing.
+    const blur = await preview(anna, image.id, 'mode=blur&steps=5');
+    expect(blur.json<RevealPreviewResponse>().stages).toHaveLength(5);
+
+    expect((await preview(ben, image.id)).statusCode).toBe(403);
+    expect((await preview(anna, unused.id)).statusCode).toBe(404);
+    expect((await preview(anna, sound.id)).statusCode).toBe(404);
+    expect((await preview(anna, image.id, 'mode=none&steps=3')).statusCode).toBe(400);
+    expect((await preview(anna, image.id, 'mode=blur&steps=7')).statusCode).toBe(400);
   });
 
   it("lets edits use only files of the quiz's authors", async () => {
@@ -545,5 +635,53 @@ describe('in games', () => {
     expect(prompt.clip?.endMs).toBeGreaterThan(900);
     // The same link in every view: browsers do not load the image twice.
     expect((players[1]!.view as PlayerView).question?.prompt.image?.url).toBe(prompt.image?.url);
+  });
+
+  it('uncovers an image stage by stage, rendered while the lobby fills', async () => {
+    const image = await uploaded(anna, fixtures.photo);
+    await processed(image.id);
+    const quiz = await createQuiz(anna);
+    const doc = smallQuiz();
+    firstQuestion(doc).prompt.image = { mediaId: image.id, reveal: 'blur', steps: 2 };
+    await storeDoc(database, quiz.id, doc);
+    const game = await openLobby(app, anna, quiz.id);
+
+    const host = new GameClient(anna, await sockets.connect(anna));
+    await host.joined(game.code);
+    await app.media.idle();
+    expect(await filesOf(image.id)).toEqual(
+      expect.arrayContaining(['blur-2-0.webp', 'blur-2-1.webp']),
+    );
+    const players: GameClient[] = [];
+    for (const user of [ben, carl]) {
+      const player = new GameClient(user, await sockets.connect(user));
+      await player.joined(game.code);
+      players.push(player);
+    }
+    await host.until((view) => view.players.length === 2);
+    await host.ok({ type: 'startGame' });
+    await host.ok({ type: 'openTile', questionId: 't1' });
+
+    const shown = async (step: number) =>
+      ((await players[0]!.until((v) => v.question?.prompt.image?.step === step)) as PlayerView)
+        .question!.prompt.image!;
+    const first = await shown(0);
+    expect(first).toMatchObject({ reveal: 'blur', steps: 2, final: false, fullUrl: null });
+    expect(first.url).toMatch(new RegExp(`^/m/${image.id}/blur-2-0\\?`));
+    expect((await get(first.url)).statusCode).toBe(200);
+    // The host sees the whole picture all along.
+    const hostImage = (await host.until((v) => v.question !== null)).question!.prompt.image!;
+    expect(hostImage.fullUrl).toMatch(new RegExp(`^/m/${image.id}/main\\?`));
+
+    expect(await players[0]!.cmd({ type: 'setImageStep', step: 1 })).toMatchObject({
+      ok: false,
+      code: 'FORBIDDEN',
+    });
+    await host.ok({ type: 'setImageStep', step: 1 });
+    expect((await shown(1)).url).toMatch(new RegExp(`/blur-2-1\\?`));
+    await host.ok({ type: 'setImageStep', step: 2 });
+    const last = await shown(2);
+    expect(last).toMatchObject({ final: true });
+    expect(last.url).toBe(hostImage.fullUrl);
   });
 });

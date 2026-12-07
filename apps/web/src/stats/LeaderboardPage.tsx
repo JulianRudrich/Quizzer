@@ -12,10 +12,11 @@ import { leaderboardQuery } from '../api/stats';
 import { AppHeader } from '../components/AppHeader';
 import { Avatar } from '../components/Avatar';
 import { RankBadge } from '../components/RankBadge';
+import { Segmented } from '../components/Segmented';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import { RequireUser } from '../pages/RequireUser';
-import { BackLink, LoadFailed, Segmented } from './parts';
+import { BackLink, LoadFailed } from './parts';
 import styles from './Stats.module.css';
 
 const t = de.stats.leaderboard;
@@ -58,12 +59,14 @@ function Leaderboard({ user }: { user: UserDto }) {
         <p className={styles.lead}>{t.lead}</p>
         <div className={styles.filters}>
           <Segmented
+            className={styles.filter}
             label={t.period}
             value={period}
             options={StatsPeriod.options.map((value) => ({ value, label: t.periods[value] }))}
             onChange={(value) => choose('period', value)}
           />
           <Segmented
+            className={styles.filter}
             label={t.mode}
             value={mode}
             options={StatsMode.options.map((value) => ({ value, label: t.modes[value] }))}

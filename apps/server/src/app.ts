@@ -111,7 +111,13 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
 
   const games = new GameService(database.db, now);
   const stats = new StatsService(database.db, signer, now);
-  const gameHub = new GameHub(games, deps.gameClock ?? systemClock(now), signer, app.log);
+  const gameHub = new GameHub(
+    games,
+    deps.gameClock ?? systemClock(now),
+    signer,
+    app.log,
+    (images) => media.prepareReveals(images),
+  );
   io.on('connection', (socket) => {
     editor.register(socket);
     gameHub.register(socket);
