@@ -1,0 +1,172 @@
+import type { Standing } from '@quizzer/engine';
+import { type CSSProperties, useState } from 'react';
+import { Link } from 'react-router';
+import { ArmedButton } from '../components/ArmedButton';
+import { Button, buttonClass } from '../components/Button';
+import { de } from '../i18n/de';
+import { cx } from '../lib/cx';
+import { useBusy, useGame, useView } from './context';
+import styles from './Finale.module.css';
+import { formatPoints } from './format';
+
+const CONFETTI_COLORS = [
+  '#ffd25a',
+  '#ff6b6b',
+  '#4fd1c5',
+  '#b794f4',
+  '#68d391',
+  '#63b3ed',
+  '#f6ad55',
+];
+
+/** The same shower every time; drawn once, not on every render. */
+const CONFETTI = Array.from({ length: 28 }, (_, index) => ({
+  left: `${Math.random() * 100}%`,
+  background: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+  animationDelay: `${Math.random() * 1.6}s`,
+  animationDuration: `${2.6 + Math.random() * 2}s`,
+}));
+
+function Confetti() {
+  return (
+    <div className={styles.confetti} aria-hidden="true">
+      {CONFETTI.map((style, index) => (
+        <i key={index} style={style} />
+      ))}
+    </div>
+  );
+}
+
+function Cup() {
+  return (
+    <svg
+      className={styles.cup}
+      viewBox="0 0 64 64"
+      width="76"
+      height="76"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 8h24v14a12 12 0 0 1-24 0z" />
+      <path d="M20 12H10c0 10 4 16 12 17" />
+      <path d="M44 12h10c0 10-4 16-12 17" />
+      <path d="M32 34v10" />
+      <path d="M22 56h20" />
+      <path d="M26 56l1-12h10l1 12" />
+    </svg>
+  );
+}
+
+/** Who won, and the final ranking. */
+function Podium({ standings, titleId }: { standings: Standing[]; titleId: string }) {
+  const t = de.game.finale;
+  const winners = standings.filter((standing) => standing.winner);
+  return (
+    <>
+      <Cup />
+      <p className={styles.kicker} id={titleId}>
+        {winners.length > 1 ? t.tie : winners.length === 1 ? t.winner : t.over}
+      </p>
+      <p className={styles.names}>
+        {winners.length > 0 ? winners.map((winner) => winner.name).join(' & ') : t.noWinner}
+      </p>
+      {standings.length > 0 && (
+        <ol className={styles.ranking} aria-label={t.ranking}>
+          {standings.map((standing) => (
+            <li
+              key={standing.contestantId}
+              className={cx(standing.winner && styles.top)}
+              style={{ '--accent': standing.color } as CSSProperties}
+            >
+              <span className={styles.rank}>{standing.rank}.</span>
+              <span className={styles.name}>{standing.name}</span>
+              <span className={styles.score}>{formatPoints(standing.score)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+/** The award ceremony over the board; the host ends the game from here. */
+export function Finale() {
+  const { session } = useGame();
+  const view = useView();
+  const pending = useBusy();
+  // Players can put it away for themselves; the host's "back to the board" hides it for all.
+  const [dismissed, setDismissed] = useState(false);
+  if (!view.finale || dismissed) return null;
+  const t = de.game.finale;
+
+  return (
+    <div className={styles.backdrop}>
+      <section
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="finale-title"
+      >
+        <Confetti />
+        <Podium standings={view.finale.standings} titleId="finale-title" />
+        <div className={styles.actions}>
+          {view.role === 'host' ? (
+            <>
+              <Button
+                variant="ghost"
+                disabled={pending}
+                onClick={() => void session.send({ type: 'hideFinale' })}
+              >
+                {t.back}
+              </Button>
+              <ArmedButton
+                variant="gold"
+                disabled={pending}
+                onConfirm={() => void session.send({ type: 'endGame', record: true })}
+              >
+                {t.endAndRecord}
+              </ArmedButton>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => setDismissed(true)}>
+              {t.close}
+            </Button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** An ended game: the final standings, or why there are none. */
+export function Result() {
+  const view = useView();
+  const result = view.result;
+  const t = de.game.result;
+
+  return (
+    <main className={styles.result}>
+      <section className={styles.card} aria-labelledby="result-title">
+        {result?.status === 'finished' ? (
+          <>
+            <Podium standings={result.standings} titleId="result-title" />
+            {!result.recorded && <p className={styles.hint}>{t.notRecorded}</p>}
+          </>
+        ) : (
+          <p className={styles.kicker} id="result-title">
+            {t.aborted}
+          </p>
+        )}
+        <div className={styles.actions}>
+          <Link to="/" className={buttonClass('gold')}>
+            {de.game.toDashboard}
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

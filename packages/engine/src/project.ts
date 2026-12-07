@@ -181,6 +181,8 @@ export interface HostView extends ViewBase {
   rounds: HostRoundOverview[];
   /** What undo would take back; the undo stack lives in the game session, not in the state. */
   undo: UndoLabel | null;
+  /** Length of the answer timer the host can start; 0 when the quiz has none. */
+  answerTimerSec: number;
 }
 
 export type GameView = PlayerView | HostView;
@@ -415,5 +417,6 @@ export function projectForHost(
       })),
     })),
     undo,
+    answerTimerSec: ctx.quiz.settings.answerTimerSec,
   };
 }

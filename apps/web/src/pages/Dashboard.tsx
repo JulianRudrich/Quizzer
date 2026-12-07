@@ -1,7 +1,8 @@
-import { QUIZ_LIMITS, type QuizSummary, type UserDto } from '@quizzer/shared';
+import { JoinCode, QUIZ_LIMITS, type QuizSummary, type UserDto } from '@quizzer/shared';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { openGamesQuery, useOpenLobby } from '../api/games';
 import { quizzesQuery, useCreateQuiz } from '../api/quizzes';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
@@ -49,7 +50,7 @@ export function Dashboard({ user }: { user: UserDto }) {
               <p className={cx(styles.muted, styles.hint)}>{de.quizzes.othersHint}</p>
             </Card>
             <Card title={de.dashboard.join}>
-              <p className={styles.muted}>{de.dashboard.joinSoon}</p>
+              <JoinGame />
             </Card>
             <Card title={de.dashboard.history}>
               <p className={styles.muted}>{de.dashboard.historySoon}</p>
@@ -62,6 +63,14 @@ export function Dashboard({ user }: { user: UserDto }) {
 }
 
 function QuizItem({ quiz, editable }: { quiz: QuizSummary; editable: boolean }) {
+  const openLobby = useOpenLobby();
+  const navigate = useNavigate();
+
+  const open = () => {
+    if (openLobby.isPending) return;
+    openLobby.mutate(quiz.id, { onSuccess: (game) => void navigate(`/play/${game.code}`) });
+  };
+
   return (
     <article className={styles.quiz}>
       {editable ? (
@@ -79,7 +88,94 @@ function QuizItem({ quiz, editable }: { quiz: QuizSummary; editable: boolean }) 
         </span>
       </p>
       {quiz.description.trim() !== '' && <p className={styles.description}>{quiz.description}</p>}
+      {editable && quiz.playable && (
+        <div className={styles.quizActions}>
+          <Button size="sm" disabled={openLobby.isPending} onClick={open}>
+            {de.dashboard.openLobby}
+          </Button>
+        </div>
+      )}
+      {openLobby.isError && (
+        <p role="alert" className={styles.error}>
+          {de.dashboard.openLobbyFailed}
+        </p>
+      )}
     </article>
+  );
+}
+
+/** Join by code, or pick one of the open games. */
+function JoinGame() {
+  const id = useId();
+  const errorId = useId();
+  const [code, setCode] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const navigate = useNavigate();
+  const games = useQuery(openGamesQuery);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = JoinCode.safeParse(code);
+    if (!parsed.success) return setInvalid(true);
+    void navigate(`/play/${parsed.data}`);
+  };
+
+  return (
+    <>
+      <form className={styles.create} onSubmit={submit} noValidate>
+        <label htmlFor={id} className="visually-hidden">
+          {de.dashboard.joinCode}
+        </label>
+        <input
+          id={id}
+          className={cx(styles.input, styles.codeInput)}
+          value={code}
+          maxLength={32}
+          placeholder={de.dashboard.joinCode}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setInvalid(false);
+          }}
+        />
+        <Button type="submit" disabled={code.trim() === ''}>
+          {de.dashboard.joinSubmit}
+        </Button>
+        {invalid && (
+          <p id={errorId} role="alert" className={styles.error}>
+            {de.dashboard.joinInvalid}
+          </p>
+        )}
+      </form>
+      <h3 className={styles.subheading}>{de.dashboard.openGames}</h3>
+      {games.isPending ? (
+        <p className={styles.muted} aria-busy="true" />
+      ) : !games.data || games.data.length === 0 ? (
+        <p className={styles.muted}>{de.dashboard.noOpenGames}</p>
+      ) : (
+        <ul className={styles.games}>
+          {games.data.map((game) => (
+            <li key={game.id}>
+              <Link to={`/play/${game.code}`} className={styles.game}>
+                <span className={styles.gameTitle}>{game.quizTitle}</span>
+                <span className={styles.tag}>
+                  {game.status === 'running'
+                    ? de.dashboard.gameStatus.running
+                    : de.dashboard.gameStatus.lobby}
+                </span>
+                <span className={styles.gameMeta}>
+                  {de.dashboard.gameMeta(game.host.displayName, game.players)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

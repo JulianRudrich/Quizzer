@@ -1,4 +1,4 @@
-import type { QuizSummary } from '@quizzer/shared';
+import type { GameSummary, QuizSummary } from '@quizzer/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna, ben, FakeSocket, QUIZ_ID } from '../editor/testing';
@@ -104,4 +104,92 @@ describe('dashboard', () => {
     );
     expect(post?.[1]?.body).toBe(JSON.stringify({ title: 'Neu' }));
   });
+
+  it('opens a lobby for a playable quiz and goes to the game', async () => {
+    const fetchMock = mockApi({
+      'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+      'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+      'GET /api/quizzes': () => jsonResponse({ quizzes: [own, shared, foreign] }),
+      'GET /api/games': () => jsonResponse({ games: [] }),
+      'POST /api/games': () => jsonResponse({ game: openGame }, 201),
+    });
+
+    renderRoute('/');
+
+    const mine = (await screen.findByRole('heading', { name: 'Meine Quizze' })).parentElement!;
+    const ownItem = (await within(mine).findByRole('link', { name: 'Annas Filmabend' }))
+      .parentElement!;
+    // Only playable quizzes of the own list get a lobby.
+    const sharedItem = within(mine).getByRole('link', { name: 'Bens Musikquiz' }).parentElement!;
+    expect(within(sharedItem).queryByRole('button', { name: 'Lobby öffnen' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Lobby öffnen' })).toHaveLength(1);
+
+    fireEvent.click(within(ownItem).getByRole('button', { name: 'Lobby öffnen' }));
+    await waitFor(() => expect(socket.has('game:join')).toBe(true));
+    expect(socket.take('game:join').payload).toEqual({ code: 'K7QM2X' });
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/games' && init?.method === 'POST',
+    );
+    expect(post?.[1]?.body).toBe(JSON.stringify({ quizId: 'q-own' }));
+  });
+
+  it('says so when the lobby cannot be opened', async () => {
+    mockApi({
+      'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+      'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+      'GET /api/quizzes': () => jsonResponse({ quizzes: [own] }),
+      'GET /api/games': () => jsonResponse({ games: [] }),
+      'POST /api/games': () => jsonResponse({ ok: false, code: 'NOT_PLAYABLE' }, 409),
+    });
+
+    renderRoute('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lobby öffnen' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Die Lobby konnte nicht geöffnet werden.',
+    );
+  });
+
+  it('lists the open games and joins by code', async () => {
+    mockApi({
+      'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+      'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+      'GET /api/quizzes': () => jsonResponse({ quizzes: [] }),
+      'GET /api/games': () =>
+        jsonResponse({ games: [{ ...openGame, status: 'running', host: ben, players: 3 }] }),
+    });
+
+    renderRoute('/');
+
+    const join = (await screen.findByRole('heading', { name: 'Spiel beitreten' })).parentElement!;
+    const game = await within(join).findByRole('link', { name: /Annas Filmabend/ });
+    expect(game.getAttribute('href')).toBe('/play/K7QM2X');
+    expect(within(game).getByText('Läuft')).toBeTruthy();
+    expect(within(game).getByText('Host Ben · 3 Spieler')).toBeTruthy();
+
+    const input = within(join).getByLabelText('Beitrittscode');
+    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.click(within(join).getByRole('button', { name: 'Beitreten' }));
+    expect(within(join).getByRole('alert').textContent).toBe(
+      'Ein Code hat sechs Zeichen, zum Beispiel K7QM2X.',
+    );
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+
+    // Spaces, dashes and lower case are fine.
+    fireEvent.change(input, { target: { value: ' p4r-ty9 ' } });
+    expect(within(join).queryByRole('alert')).toBeNull();
+    fireEvent.click(within(join).getByRole('button', { name: 'Beitreten' }));
+    await waitFor(() => expect(socket.has('game:join')).toBe(true));
+    expect(socket.take('game:join').payload).toEqual({ code: 'P4RTY9' });
+  });
 });
+
+const openGame: GameSummary = {
+  id: '22222222-2222-4222-8222-222222222222',
+  code: 'K7QM2X',
+  quizTitle: 'Annas Filmabend',
+  status: 'lobby',
+  host: anna,
+  players: 0,
+  createdAt: new Date(0).toISOString(),
+};

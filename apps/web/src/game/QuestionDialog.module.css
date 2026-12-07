@@ -1,0 +1,245 @@
+/* The open question, after the original dialog: gold frame, big text, timer bar on top. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 7, 32, 0.78);
+}
+
+.dialog {
+  position: relative;
+  width: min(92vw, 760px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(22px, 4vw, 40px);
+  text-align: center;
+  color: var(--text);
+  background: var(--head);
+  border: 3px solid var(--gold);
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: pop 0.2s ease-out;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 7px 7px 0 0;
+}
+
+.barFill {
+  height: 100%;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  transition: width 0.25s linear;
+}
+
+.meta {
+  margin: 0 0 18px;
+  /* Room for the close button. */
+  padding: 0 44px;
+  font-family: var(--font-slab);
+  font-size: clamp(18px, 2.4vw, 26px);
+  color: var(--gold);
+}
+
+.prompt,
+.answer {
+  margin: 0 0 26px;
+  font-weight: 500;
+  font-size: clamp(22px, 3.6vw, 40px);
+  line-height: 1.25;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition:
+    font-size 0.25s,
+    color 0.25s;
+}
+
+/* After the reveal the question gets small and the answer takes its place. */
+.revealed .prompt {
+  margin-bottom: 18px;
+  font-size: clamp(15px, 2.1vw, 24px);
+  color: var(--muted);
+}
+
+.answer {
+  margin-bottom: 18px;
+  color: var(--gold);
+}
+
+.hostAnswer,
+.notes {
+  margin: -8px auto 20px;
+  max-width: 560px;
+  padding: 8px 14px;
+  font-size: 18px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 4px solid var(--gold);
+  border-radius: 4px;
+}
+
+.notes {
+  margin: 16px auto 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.hostLabel {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 0 0 18px;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.attempts {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: -6px 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.attempts li {
+  padding: 2px 12px;
+  border-radius: 999px;
+}
+
+.right {
+  color: #c9f7dc;
+  background: rgba(31, 169, 91, 0.25);
+}
+
+.wrong {
+  color: #ffd3d5;
+  background: rgba(217, 59, 67, 0.25);
+}
+
+.buzzer {
+  display: block;
+  margin: 0 auto 8px;
+  padding: 16px 46px;
+  font: 700 clamp(24px, 5vw, 34px) var(--font-body);
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: var(--bad);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 8px 0 #8f1f26;
+  cursor: pointer;
+}
+
+.buzzer:active {
+  transform: translateY(4px);
+  box-shadow: 0 4px 0 #8f1f26;
+}
+
+.buzzer:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+  box-shadow: 0 8px 0 #8f1f26;
+}
+
+.buzzer:focus-visible,
+.close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.judge {
+  min-width: 140px;
+  padding: 12px 24px;
+  font-size: 22px;
+}
+
+.pulse {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 9px rgba(217, 59, 67, 0.35);
+  }
+}
+
+.tools {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+
+.tools:empty {
+  display: none;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 18px;
+  color: var(--muted);
+  background: transparent;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.close:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

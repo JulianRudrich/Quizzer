@@ -1,0 +1,96 @@
+.lobby {
+  width: min(100%, 760px);
+  margin: 12px auto 0;
+  display: grid;
+  gap: 22px;
+}
+
+.invite,
+.players {
+  padding: clamp(18px, 3vw, 28px);
+  background: var(--head);
+  border: 3px solid var(--gold);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.invite {
+  text-align: center;
+}
+
+.codeLabel {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.code {
+  margin: 4px 0 8px;
+  font-family: var(--font-slab);
+  font-size: clamp(44px, 9vw, 72px);
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  text-shadow: 0 3px 0 var(--line);
+}
+
+.hint {
+  margin: 0;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.heading {
+  margin: 0 0 14px;
+  font-family: var(--font-slab);
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--gold);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 5px solid;
+  border-radius: 8px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+}
+
+.waiting {
+  margin: 0;
+  font-size: 19px;
+  color: var(--muted);
+}

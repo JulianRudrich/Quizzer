@@ -142,3 +142,84 @@ a.quizTitle:hover {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Quiz items: the lobby button sits on the right. */
+.quiz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+
+.quiz > * {
+  grid-column: 1;
+}
+
+.quiz > .quizActions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+
+.codeInput {
+  flex-basis: 140px;
+  font-family: var(--font-slab);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.codeInput::placeholder {
+  font-family: var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.subheading {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.games {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+}
+
+.game:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.game:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.gameTitle {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gameMeta {
+  flex-basis: 100%;
+  font-size: 14px;
+  color: var(--muted);
+}

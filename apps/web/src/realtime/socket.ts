@@ -1,6 +1,9 @@
 import type {
   Ack,
   ClientToServerEvents,
+  ClockPong,
+  GameCmdResult,
+  GameJoinResult,
   QuizJoinResult,
   QuizOpsResult,
   ServerToClientEvents,
@@ -53,6 +56,9 @@ export const ACK_TIMEOUT_MS = 8000;
 interface AckData {
   'quiz:join': QuizJoinResult;
   'quiz:ops': QuizOpsResult;
+  'game:join': GameJoinResult;
+  'game:cmd': GameCmdResult;
+  'game:undo': GameCmdResult;
 }
 
 /** Emits with acknowledgement; rejects if the server does not answer in time. */
@@ -67,4 +73,16 @@ export function request<E extends keyof AckData>(
     emitWithAck(event: E, payload: unknown): Promise<Ack<AckData[E]>>;
   };
   return emitter.emitWithAck(event, payload);
+}
+
+/** Asks the server for its time (see `ServerClock`). */
+export function pingClock(
+  target: Pick<AppSocket, 'timeout'>,
+  t0: number,
+  timeoutMs = ACK_TIMEOUT_MS,
+): Promise<ClockPong> {
+  const emitter = target.timeout(timeoutMs) as unknown as {
+    emitWithAck(event: 'clock:ping', payload: { t0: number }): Promise<ClockPong>;
+  };
+  return emitter.emitWithAck('clock:ping', { t0 });
 }

@@ -1,0 +1,80 @@
+/* The board of the original Dinopardy (legacy lines 236–258) */
+.scroller {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.board {
+  min-width: 640px;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  background: var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-board);
+}
+
+.category {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(14px, 1.6vw, 22px);
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  background: var(--head);
+  border-radius: 4px;
+}
+
+.tile {
+  appearance: none;
+  min-height: clamp(60px, 9vw, 112px);
+  padding: 0;
+  font-family: var(--font-slab);
+  font-size: clamp(22px, 3.4vw, 46px);
+  color: var(--gold);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, var(--tile-hover) 0%, var(--tile) 100%);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}
+
+.tile:not(:disabled):hover {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+}
+
+.tile:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.tile[data-used] {
+  color: rgba(255, 255, 255, 0.4);
+  text-shadow: none;
+  background: linear-gradient(180deg, #5b6280, #484e68);
+}
+
+.tile:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}

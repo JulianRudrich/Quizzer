@@ -1,0 +1,242 @@
+import type { GameView, ViewQuestion } from '@quizzer/engine';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { Button } from '../components/Button';
+import { de } from '../i18n/de';
+import { cx } from '../lib/cx';
+import { useBusy, useGame, useServerNow, useView } from './context';
+import { formatDelta } from './format';
+import styles from './QuestionDialog.module.css';
+
+function contestantName(view: GameView, contestantId: string | null): string {
+  return view.contestants.find((c) => c.id === contestantId)?.name ?? '';
+}
+
+function playerName(view: GameView, playerId: string | null): string {
+  return view.players.find((p) => p.id === playerId)?.name ?? '';
+}
+
+function statusText(view: GameView, question: ViewQuestion): string {
+  const t = de.game.question;
+  if (question.answerTimer?.expired) return view.role === 'host' ? t.timeUpHost : t.timeUp;
+  if (question.phase === 'buzz') return t.buzzOpen;
+  if (question.phase === 'taken') {
+    return t.buzzed(playerName(view, question.buzzedBy) || contestantName(view, question.by));
+  }
+  return question.by ? t.turnOf(contestantName(view, question.by)) : t.nobody;
+}
+
+/** The running countdown: the answer timer, or the buzzer window. */
+function TimerBar({ question }: { question: ViewQuestion }) {
+  const timer =
+    question.phase === 'buzz'
+      ? question.buzzWindow
+      : question.answerTimer && !question.answerTimer.expired
+        ? question.answerTimer
+        : null;
+  const now = useServerNow(timer !== null);
+  if (!timer) return null;
+  const left = Math.max(0, timer.endsAt - now);
+  const fraction = timer.durationMs > 0 ? Math.min(1, left / timer.durationMs) : 0;
+  return (
+    <div
+      className={styles.bar}
+      role="progressbar"
+      aria-label={de.game.question.timeLeft}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(timer.durationMs / 1000)}
+      aria-valuenow={Math.ceil(left / 1000)}
+    >
+      <div className={styles.barFill} style={{ width: `${fraction * 100}%` }} />
+    </div>
+  );
+}
+
+/** The open question, for everyone; hosts judge and control it from here. */
+export function QuestionDialog() {
+  const view = useView();
+  const question = view.question;
+  if (!question) return null;
+  const answer = question.answer;
+  const hostAnswer = view.role === 'host' && view.question ? view.question.answer : null;
+  const revealed = question.revealed && answer !== null;
+  const category =
+    question.categoryName.trim() || de.editor.board.categoryFallback(question.categoryIndex + 1);
+
+  return (
+    <div className={styles.backdrop}>
+      <section
+        className={cx(styles.dialog, revealed && styles.revealed)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="question-meta"
+      >
+        <TimerBar question={question} />
+        <p className={styles.meta} id="question-meta">
+          {de.game.question.meta(category, question.points)}
+        </p>
+        <p className={styles.prompt}>{question.prompt.text.trim() || de.game.question.empty}</p>
+        {revealed && (
+          <p className={styles.answer} aria-label={de.game.question.answer}>
+            {answer.text.trim() || de.game.question.empty}
+          </p>
+        )}
+        {!revealed && hostAnswer && (
+          <p className={styles.hostAnswer}>
+            <span className={styles.hostLabel}>{de.game.question.hostAnswer}</span>
+            {hostAnswer.text.trim() || de.game.question.empty}
+          </p>
+        )}
+        <p className={styles.status} role="status">
+          {statusText(view, question)}
+        </p>
+        <Attempts />
+        {view.role === 'host' ? <HostControls /> : <Buzzer />}
+      </section>
+    </div>
+  );
+}
+
+function Attempts() {
+  const view = useView();
+  const attempts = view.question?.attempts ?? [];
+  if (attempts.length === 0) return null;
+  return (
+    <ul className={styles.attempts}>
+      {attempts.map((attempt, index) => (
+        <li key={index} className={attempt.correct ? styles.right : styles.wrong}>
+          {de.game.question.attempt(
+            playerName(view, attempt.playerId) || contestantName(view, attempt.contestantId),
+            attempt.correct,
+            formatDelta(attempt.delta),
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Buzzer() {
+  const { session } = useGame();
+  const view = useView();
+  const windowId = view.question?.buzzWindow?.id ?? null;
+  const canBuzz = view.role !== 'host' && view.you?.canBuzz === true && windowId !== null;
+  const busy = useBusy();
+  const [pressed, setPressed] = useState<number | null>(null);
+  const waiting = pressed !== null && pressed === windowId;
+
+  const buzz = () => {
+    if (!canBuzz || waiting || busy || windowId === null) return;
+    setPressed(windowId);
+    // Refused: someone was faster (the next view hides the buzzer) or the network failed.
+    void session.send({ type: 'buzz', windowId }).then((ok) => ok || setPressed(null));
+  };
+
+  // The space bar buzzes too (unless typing or on another button).
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.code !== 'Space' || event.repeat) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('input, textarea, select, button, [contenteditable]')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    buzz();
+  });
+
+  useEffect(() => {
+    if (!canBuzz) return;
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, [canBuzz]);
+
+  if (!canBuzz && !waiting) return null;
+  return (
+    <button type="button" className={styles.buzzer} disabled={waiting || busy} onClick={buzz}>
+      {waiting ? de.game.question.buzzing : de.game.question.buzzer}
+    </button>
+  );
+}
+
+function HostControls() {
+  const { session } = useGame();
+  const view = useView();
+  const pending = useBusy();
+  if (view.role !== 'host' || !view.question) return null;
+  const question = view.question;
+  const buzzing = question.phase === 'buzz';
+  const expired = question.answerTimer?.expired === true;
+  const t = de.game.question;
+
+  return (
+    <>
+      <div className={styles.actions}>
+        <Button
+          variant="ok"
+          className={styles.judge}
+          disabled={buzzing || pending}
+          onClick={() => void session.send({ type: 'judge', correct: true })}
+          aria-label={t.right}
+        >
+          ✓ {t.right}
+        </Button>
+        <Button
+          variant="bad"
+          className={cx(styles.judge, expired && styles.pulse)}
+          disabled={buzzing || pending}
+          onClick={() => void session.send({ type: 'judge', correct: false })}
+          aria-label={t.wrong}
+        >
+          ✗ {t.wrong}
+        </Button>
+      </div>
+      <div className={styles.tools}>
+        {!buzzing && view.answerTimerSec > 0 && (
+          <Button
+            variant="ghost"
+            disabled={question.answerTimer !== null || pending}
+            onClick={() => void session.send({ type: 'startAnswerTimer' })}
+          >
+            {t.timer(view.answerTimerSec)}
+          </Button>
+        )}
+        {!question.revealed && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => void session.send({ type: 'reveal' })}
+          >
+            {t.reveal}
+          </Button>
+        )}
+        {buzzing && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => void session.send({ type: 'skipBuzzer' })}
+          >
+            {t.skip}
+          </Button>
+        )}
+      </div>
+      {question.hostNotes.trim() !== '' && (
+        <p className={styles.notes}>
+          <span className={styles.hostLabel}>{t.notes}</span>
+          {question.hostNotes}
+        </p>
+      )}
+      <button
+        type="button"
+        className={styles.close}
+        disabled={pending}
+        onClick={() => void session.send({ type: 'closeQuestion' })}
+        aria-label={t.close}
+        title={t.close}
+      >
+        ✕
+      </button>
+    </>
+  );
+}

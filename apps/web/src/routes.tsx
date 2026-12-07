@@ -6,8 +6,9 @@ import { Home } from './pages/Home';
 import { NoAccess } from './pages/NoAccess';
 import { NotFound } from './pages/NotFound';
 
-// Loaded on demand: most visits only need the dashboard (and later the game screens).
+// Loaded on demand: most visits only need the dashboard.
 const EditorPage = lazy(async () => ({ default: (await import('./pages/EditorPage')).EditorPage }));
+const PlayPage = lazy(async () => ({ default: (await import('./pages/PlayPage')).PlayPage }));
 
 export const routes: RouteObject[] = [
   {
@@ -20,6 +21,14 @@ export const routes: RouteObject[] = [
         element: (
           <Suspense fallback={<main aria-busy="true" />}>
             <EditorPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'play/:code',
+        element: (
+          <Suspense fallback={<main aria-busy="true" />}>
+            <PlayPage />
           </Suspense>
         ),
       },

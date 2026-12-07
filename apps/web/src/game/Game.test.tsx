@@ -1,0 +1,389 @@
+import type { GameView } from '@quizzer/engine';
+import { type Scenario, scenario } from '@quizzer/engine/testing';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { anna } from '../editor/testing';
+import type * as SocketModule from '../realtime/socket';
+import { FakeSocket, type PendingRequest } from '../realtime/testing';
+import { jsonResponse, mockApi, renderRoute } from '../test-utils';
+
+// The page talks to a FakeSocket instead of the server.
+const sockets = vi.hoisted(() => {
+  const holder: { current: unknown } = { current: null };
+  return holder;
+});
+vi.mock('../realtime/socket', async (importOriginal) => ({
+  ...(await importOriginal<typeof SocketModule>()),
+  getSocket: () => sockets.current,
+  connectSocket: () => sockets.current,
+}));
+
+const GAME_ID = '22222222-2222-4222-8222-222222222222';
+const CODE = 'K7QM2X';
+
+let socket: FakeSocket;
+
+beforeEach(() => {
+  socket = new FakeSocket();
+  sockets.current = socket;
+  mockApi({
+    'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+    'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** Something the server does; React has rendered the result when this returns. */
+async function server(action: () => void) {
+  await act(async () => {
+    action();
+    await Promise.resolve();
+  });
+}
+
+let rev = 0;
+
+/** Opens the game page and answers the join with `view`. */
+async function openGame(view: GameView, path = `/play/${CODE}`) {
+  rev = 1;
+  renderRoute(path);
+  await waitFor(() => expect(socket.has('game:join')).toBe(true));
+  const join = socket.take('game:join');
+  expect(join.payload).toEqual({ code: CODE });
+  await server(() =>
+    join.resolve({
+      ok: true,
+      data: { gameId: GAME_ID, code: CODE, quizTitle: 'Testquiz', role: view.role, rev, view },
+    }),
+  );
+}
+
+/** The server sends the next revision. */
+async function update(view: GameView) {
+  rev += 1;
+  await server(() => socket.receive('game:state', { gameId: GAME_ID, rev, view }));
+}
+
+async function nextRequest(event: string): Promise<PendingRequest> {
+  await waitFor(() => expect(socket.has(event)).toBe(true));
+  return socket.take(event);
+}
+
+/** Expects `cmd` from the page, accepts it and sends the view after `step`. */
+async function expectCommand(cmd: unknown, step: () => void, view: () => GameView) {
+  const request = await nextRequest('game:cmd');
+  expect(request.payload).toMatchObject({ gameId: GAME_ID, cmd });
+  await server(() => request.resolve({ ok: true, data: { rev: rev + 1 } }));
+  step();
+  await update(view());
+}
+
+const button = (name: string | RegExp, container: HTMLElement = document.body) =>
+  within(container).getByRole('button', { name });
+
+describe('game page', () => {
+  it('shows the lobby with the code, and the host starts the game', async () => {
+    const game = scenario().join('anna', 'ben');
+    await openGame(game.hostView());
+
+    const invite = screen.getByRole('region', { name: 'Code' });
+    expect(within(invite).getByText(CODE)).toBeTruthy();
+    const players = screen.getByRole('region', { name: /^Spieler \(2 von \d+\)$/ });
+    expect(within(players).getByText('anna')).toBeTruthy();
+    expect(within(players).getByText('ben')).toBeTruthy();
+    expect(screen.getByText('Host')).toBeTruthy();
+
+    fireEvent.click(button('Spiel starten'));
+    const request = await nextRequest('game:cmd');
+    // Hosts send the revision they see.
+    expect(request.payload).toEqual({ gameId: GAME_ID, rev: 1, cmd: { type: 'startGame' } });
+    expect(button('Spiel starten')).toHaveProperty('disabled', true);
+    await server(() => request.resolve({ ok: true, data: { rev: 2 } }));
+    game.start({ turn: 'anna' });
+    await update(game.hostView());
+
+    expect(screen.getByRole('region', { name: 'Spielbrett' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'anna: 0, ist dran' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'ben: 0' })).toBeTruthy();
+  });
+
+  it('lets players wait in the lobby and the host remove them', async () => {
+    const game = scenario().join('anna', 'ben');
+    await openGame(game.playerView('ben'));
+    expect(screen.getByText('Gleich geht’s los – der Host startet das Spiel.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Spiel starten' })).toBeNull();
+    expect(screen.getByText('(du)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /entfernen/ })).toBeNull();
+
+    cleanup();
+    await openGame(game.hostView());
+    fireEvent.click(button('ben entfernen'));
+    expect(socket.has('game:cmd')).toBe(false);
+    fireEvent.click(button(/ben entfernen/));
+    const request = await nextRequest('game:cmd');
+    expect(request.payload).toMatchObject({ cmd: { type: 'kick', playerId: 'ben' } });
+  });
+
+  it('shows players the open question, and they buzz once the buzzer is free', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' }).open('r0c0q0');
+    await openGame(game.playerView('ben'));
+
+    const dialog = screen.getByRole('dialog', { name: '«C:r0c0» für 100' });
+    expect(within(dialog).getByText('«P:r0c0q0»')).toBeTruthy();
+    expect(within(dialog).getByRole('status').textContent).toBe('anna ist dran');
+    expect(within(dialog).queryByRole('button', { name: 'BUZZER' })).toBeNull();
+    // Nothing of the answer before the reveal.
+    expect(document.body.textContent).not.toContain('«A:');
+    expect(document.body.textContent).not.toContain('«N:');
+
+    game.wrong();
+    await update(game.playerView('ben'));
+    expect(within(dialog).getByRole('status').textContent).toBe(
+      'Buzzer frei – wer übernimmt die Frage?',
+    );
+    expect(within(dialog).getByRole('progressbar', { name: 'Verbleibende Zeit' })).toBeTruthy();
+    expect(within(dialog).getByText('anna: falsch (−50)')).toBeTruthy();
+    const windowId = game.question.buzzWindow!.id;
+
+    // A failed buzz can be tried again, here with the space bar.
+    fireEvent.click(button('BUZZER', dialog));
+    let request = await nextRequest('game:cmd');
+    expect(request.payload).toEqual({ gameId: GAME_ID, cmd: { type: 'buzz', windowId } });
+    expect(button('Gebuzzert …', dialog)).toHaveProperty('disabled', true);
+    await server(() => request.reject(new Error('operation has timed out')));
+    expect(screen.getByText('Das hat nicht geklappt.')).toBeTruthy();
+
+    fireEvent.keyDown(document.body, { code: 'Space' });
+    request = await nextRequest('game:cmd');
+    expect(request.payload).toEqual({ gameId: GAME_ID, cmd: { type: 'buzz', windowId } });
+    await server(() => request.resolve({ ok: true, data: { rev: rev + 1 } }));
+    game.buzz('ben');
+    await update(game.playerView('ben'));
+    expect(within(dialog).getByRole('status').textContent).toBe(
+      'ben hat die Frage per Buzzer übernommen',
+    );
+    expect(within(dialog).queryByRole('button', { name: /BUZZER|Gebuzzert/ })).toBeNull();
+
+    game.right();
+    await update(game.playerView('ben'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: '«C:r0c0» für 100, gespielt' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: /^ben: 50/ })).toBeTruthy();
+  });
+
+  it('lets the host open, judge, undo, reveal and close a question', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' });
+    await openGame(game.hostView());
+
+    fireEvent.click(button('«C:r0c0» für 100'));
+    await expectCommand(
+      { type: 'openTile', questionId: 'r0c0q0' },
+      () => game.open('r0c0q0'),
+      () => game.hostView(),
+    );
+    const dialog = screen.getByRole('dialog', { name: '«C:r0c0» für 100' });
+    // Hosts see the answer and their notes before everyone else.
+    expect(within(dialog).getByText('Antwort – sehen nur die Hosts')).toBeTruthy();
+    expect(within(dialog).getByText('«A:r0c0q0»')).toBeTruthy();
+    expect(within(dialog).getByText('«N:r0c0q0»')).toBeTruthy();
+    expect(button(/^Rückgängig: Feld «C:r0c0» für 100/)).toBeTruthy();
+
+    fireEvent.click(button('Falsch', dialog));
+    await expectCommand(
+      { type: 'judge', correct: false },
+      () => game.wrong(),
+      () => game.hostView(),
+    );
+    // While the buzzer is open there is nobody to judge.
+    expect(button('Richtig', dialog)).toHaveProperty('disabled', true);
+    expect(button('Buzzer überspringen', dialog)).toBeTruthy();
+
+    fireEvent.click(button(/^Rückgängig: anna falsch \(−50\)$/));
+    const undo = await nextRequest('game:undo');
+    expect(undo.payload).toEqual({ gameId: GAME_ID, rev });
+    await server(() => undo.resolve({ ok: true, data: { rev: rev + 1 } }));
+    game.undo();
+    await update(game.hostView());
+    expect(button('Richtig', dialog)).toHaveProperty('disabled', false);
+
+    fireEvent.click(button('Antwort zeigen', dialog));
+    await expectCommand(
+      { type: 'reveal' },
+      () => game.reveal(),
+      () => game.hostView(),
+    );
+    expect(within(dialog).getByLabelText('Antwort').textContent).toBe('«A:r0c0q0»');
+    expect(within(dialog).queryByRole('button', { name: 'Antwort zeigen' })).toBeNull();
+
+    fireEvent.click(button('Frage schließen', dialog));
+    await expectCommand(
+      { type: 'closeQuestion' },
+      () => game.close(),
+      () => game.hostView(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Closed without a wrong answer: the tile stays open.
+    expect(button('«C:r0c0» für 100')).toHaveProperty('disabled', false);
+  });
+
+  it('tells the host when a command came too late', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' });
+    await openGame(game.hostView());
+    fireEvent.click(button('«C:r0c0» für 100'));
+    const request = await nextRequest('game:cmd');
+    await server(() => request.resolve({ ok: false, code: 'STALE_REV' }));
+    expect(
+      screen.getByText('Gerade hat sich etwas geändert. Bitte prüfen und noch einmal klicken.'),
+    ).toBeTruthy();
+  });
+
+  it('lets the host correct scores, give the turn and switch rounds', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' });
+    await openGame(game.hostView());
+
+    fireEvent.click(button('Punkte von ben korrigieren'));
+    fireEvent.change(screen.getByLabelText('Punkte (+/−)'), { target: { value: '−50' } });
+    fireEvent.click(button('Übernehmen'));
+    await expectCommand(
+      { type: 'adjustScore', contestantId: 'ben', delta: -50 },
+      () => game.adjust('ben', -50),
+      () => game.hostView(),
+    );
+    expect(screen.getByRole('article', { name: 'ben: −50' })).toBeTruthy();
+    expect(screen.queryByLabelText('Punkte (+/−)')).toBeNull();
+
+    fireEvent.click(button('ben ist dran'));
+    await expectCommand(
+      { type: 'setTurn', contestantId: 'ben' },
+      () => game.setTurn('ben'),
+      () => game.hostView(),
+    );
+    expect(screen.getByRole('article', { name: 'ben: −50, ist dran' })).toBeTruthy();
+
+    const rounds = screen.getByRole('group', { name: 'Runde wählen' });
+    expect(button('«R:r0»', rounds).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('«R:r1»', rounds));
+    await expectCommand(
+      { type: 'switchRound', roundIndex: 1 },
+      () => game.switchRound(1),
+      () => game.hostView(),
+    );
+    expect(button('«R:r1»', rounds).getAttribute('aria-pressed')).toBe('true');
+    expect(button('«C:r1c0» für 200')).toBeTruthy();
+  });
+
+  it('celebrates the winners and shows the result once the game is over', async () => {
+    const game = winnerScenario();
+    game.host({ type: 'showFinale' });
+    await openGame(game.playerView('ben'));
+
+    const finale = screen.getByRole('dialog', { name: 'Gewonnen hat' });
+    expect(within(finale).getByText('anna', { selector: 'p' })).toBeTruthy();
+    const ranking = within(finale).getByRole('list', { name: 'Endstand' });
+    expect(
+      within(ranking)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['1.anna100', '2.ben0']);
+    fireEvent.click(button('Schließen', finale));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    game.end(true);
+    await update(game.playerView('ben'));
+    expect(screen.getByText('Gewonnen hat')).toBeTruthy();
+    expect(screen.queryByText('Dieses Spiel zählt nicht für das Leaderboard.')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Zur Übersicht' }).getAttribute('href')).toBe('/');
+  });
+
+  it('lets the host go back to the board or end the game from the finale', async () => {
+    const game = winnerScenario();
+    await openGame(game.hostView());
+
+    fireEvent.click(button('Siegerehrung'));
+    await expectCommand(
+      { type: 'showFinale' },
+      () => game.host({ type: 'showFinale' }),
+      () => game.hostView(),
+    );
+    const finale = screen.getByRole('dialog', { name: 'Gewonnen hat' });
+    fireEvent.click(button('Zurück zum Brett', finale));
+    await expectCommand(
+      { type: 'hideFinale' },
+      () => game.host({ type: 'hideFinale' }),
+      () => game.hostView(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Ending from the host bar, here without recording.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Für das Leaderboard werten' }));
+    fireEvent.click(button('Spiel beenden'));
+    fireEvent.click(button('Wirklich?'));
+    await expectCommand(
+      { type: 'endGame', record: false },
+      () => game.end(false),
+      () => game.hostView(),
+    );
+    expect(screen.getByText('Dieses Spiel zählt nicht für das Leaderboard.')).toBeTruthy();
+  });
+
+  it('explains games that ended before the first question', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' }).end(true);
+    await openGame(game.playerView('ben'));
+    expect(
+      screen.getByText('Das Spiel wurde beendet, bevor eine Frage gespielt war.'),
+    ).toBeTruthy();
+  });
+
+  it('explains unknown codes', async () => {
+    renderRoute(`/play/${CODE.toLowerCase()}`);
+    const join = await nextRequest('game:join');
+    expect(join.payload).toEqual({ code: CODE });
+    await server(() => join.resolve({ ok: false, code: 'NOT_FOUND' }));
+    expect(screen.getByRole('alert').textContent).toBe('Zu diesem Code gibt es kein Spiel.');
+    expect(screen.getByRole('link', { name: 'Zur Übersicht' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Zuschauen' })).toBeNull();
+  });
+
+  it('offers to watch a full game', async () => {
+    renderRoute(`/play/${CODE}`);
+    const join = await nextRequest('game:join');
+    await server(() => join.resolve({ ok: false, code: 'GAME_FULL' }));
+    expect(screen.getByRole('alert').textContent).toBe('Das Spiel ist schon voll.');
+
+    fireEvent.click(button('Zuschauen'));
+    const watch = await nextRequest('game:join');
+    expect(watch.payload).toEqual({ code: CODE, as: 'spectator' });
+    const view = scenario().join('anna', 'ben').playerView(null);
+    await server(() =>
+      watch.resolve({
+        ok: true,
+        data: { gameId: GAME_ID, code: CODE, quizTitle: 'Testquiz', role: 'spectator', rev, view },
+      }),
+    );
+    expect(screen.getByText('Du schaust zu.')).toBeTruthy();
+    expect(screen.getByText('Zuschauer')).toBeTruthy();
+  });
+
+  it('shows the not-found page for malformed codes', async () => {
+    renderRoute('/play/nope');
+    expect(await screen.findByRole('heading', { name: /nicht gefunden/i })).toBeTruthy();
+    expect(socket.has('game:join')).toBe(false);
+  });
+
+  it('shows when the connection is gone', async () => {
+    await openGame(scenario().join('anna', 'ben').playerView('ben'));
+    await server(() => socket.disconnect());
+    expect(
+      screen.getByText('Keine Verbindung zum Server – es geht weiter, sobald sie zurück ist.'),
+    ).toBeTruthy();
+  });
+});
+
+/** Anna has answered a question right; Ben has not. */
+function winnerScenario(): Scenario {
+  return scenario().join('anna', 'ben').start({ turn: 'anna' }).playRight('r0c0q0');
+}

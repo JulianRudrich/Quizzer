@@ -1,0 +1,137 @@
+/* Player cards of the original: 4:3 box with a coloured frame and glow, score below
+   (legacy lines 138–147); the active turn glows white. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.empty {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.card {
+  position: relative;
+  flex: 0 1 190px;
+  min-width: 130px;
+  text-align: center;
+  transition: transform 0.25s;
+}
+
+.card.active {
+  transform: translateY(-3px);
+}
+
+.box {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--head);
+  border: 3px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.active .box {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 24px 6px rgba(255, 255, 255, 0.7);
+}
+
+.absent .box {
+  opacity: 0.6;
+}
+
+.name {
+  max-width: 100%;
+  font-weight: 700;
+  font-size: clamp(15px, 1.6vw, 21px);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you {
+  font-weight: 400;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.members {
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--head);
+  background: var(--gold);
+  border-radius: 999px;
+}
+
+.badge.away {
+  color: var(--text);
+  background: var(--bad);
+}
+
+.score {
+  margin: 6px 0 0;
+  font-family: var(--font-slab);
+  font-size: clamp(24px, 3.2vw, 40px);
+  line-height: 1.2;
+  color: var(--gold);
+}
+
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.adjust {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.adjustInput {
+  width: 80px;
+  padding: 4px 8px;
+  font: 500 16px var(--font-body);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .box {
+    transition: none;
+  }
+}
