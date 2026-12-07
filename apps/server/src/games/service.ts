@@ -236,6 +236,7 @@ export class GameService {
           state,
           stateRev: rev,
           status: state.status,
+          mode: state.mode,
           recorded: state.recorded,
           startedAt: toDate(state.startedAt),
           endedAt: toDate(state.endedAt),

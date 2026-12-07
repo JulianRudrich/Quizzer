@@ -8,6 +8,7 @@ export * from './protocol/events';
 export * from './protocol/game';
 export * from './protocol/media';
 export * from './protocol/quiz';
+export * from './protocol/stats';
 export * from './quiz/mediaRefs';
 export * from './quiz/ops';
 export * from './quiz/schema';

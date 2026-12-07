@@ -29,6 +29,8 @@ import { healthRoutes } from './routes/health';
 import { mediaFileRoutes, mediaUploadRoutes } from './routes/media';
 import { meRoutes } from './routes/me';
 import { quizRoutes } from './routes/quizzes';
+import { statsRoutes } from './routes/stats';
+import { StatsService } from './stats/service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MB = 1024 * 1024;
@@ -108,6 +110,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   media.onSettled((mediaId) => quizzes.refreshPlayable(mediaId));
 
   const games = new GameService(database.db, now);
+  const stats = new StatsService(database.db, signer, now);
   const gameHub = new GameHub(games, deps.gameClock ?? systemClock(now), signer, app.log);
   io.on('connection', (socket) => {
     editor.register(socket);
@@ -132,6 +135,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
       await api.register(quizRoutes, { quizzes, editor, media });
       await api.register(mediaUploadRoutes, { media });
       await api.register(gameRoutes, { games });
+      await api.register(statsRoutes, { stats });
     },
     { prefix: '/api' },
   );

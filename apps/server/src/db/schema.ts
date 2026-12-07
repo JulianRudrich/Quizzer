@@ -122,6 +122,7 @@ export const quizEditClients = pgTable(
 );
 
 export const GAME_STATUSES = ['lobby', 'running', 'finished', 'aborted'] as const;
+export const GAME_MODES = ['solo', 'teams'] as const;
 
 const openGame = sql`status in ('lobby', 'running')`;
 
@@ -141,6 +142,8 @@ export const games = pgTable(
     quizTitle: text('quiz_title').notNull(),
     joinCode: text('join_code').notNull(),
     status: text('status', { enum: GAME_STATUSES }).notNull(),
+    /** Solo or teams, as in `state` (for leaderboard filters and the history). */
+    mode: text('mode', { enum: GAME_MODES }).notNull().default('solo'),
     /** Counts for leaderboard and history. */
     recorded: boolean('recorded').notNull().default(false),
     /** The quiz as played; taken when the lobby opens and again when the game starts. */
@@ -161,7 +164,12 @@ export const games = pgTable(
     uniqueIndex('games_open_quiz_id_idx').on(t.quizId).where(openGame),
     index('games_status_idx').on(t.status),
     index('games_host_id_idx').on(t.hostId),
+    // The history: recorded evenings, newest first.
+    index('games_history_idx')
+      .on(t.endedAt.desc(), t.id.desc())
+      .where(sql`status = 'finished' and recorded`),
     check('games_status_check', sql`status in ('lobby', 'running', 'finished', 'aborted')`),
+    check('games_mode_check', sql`mode in ('solo', 'teams')`),
   ],
 );
 

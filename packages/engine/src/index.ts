@@ -10,6 +10,12 @@ export {
   presentContestants,
 } from './contestants';
 export { createGame, type CreateGameOptions } from './create';
+export {
+  projectHistory,
+  type HistoryContext,
+  type HistoryMediaUrl,
+  type HistoryReport,
+} from './history';
 export { playbackPosition } from './media';
 export {
   projectForHost,
