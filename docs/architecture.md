@@ -300,3 +300,53 @@ Dokument, fremde, unbekannte und ungültige Medien-IDs, große Dokumente; Web: S
 mit Fake-XHR. Der Playwright-Test füllt eine Fake-Origin des alten Dinopardy (localStorage mit
 Canvas-JPEG, IndexedDB mit WAV), führt das echte Skript aus, importiert den Download, prüft
 Texte, Bild und Ton im Editor und öffnet die Lobby.
+
+## Leaderboard und Historie (`apps/server/src/stats`, `apps/web/src/stats`)
+
+Gezählt werden nur Spiele mit Status `finished` und `recorded`: Abgebrochene Abende und
+Testspiele, die der Host nicht gewertet hat, tauchen nirgends auf. `games.mode` (Migration
+`0004`, aus `state.mode` nachgetragen) erlaubt den Filter nach Spielart, der Index
+`games_history_idx` deckt die Liste der Abende ab.
+
+**Leaderboard** `GET /api/leaderboard?period=all|year|90d&mode=all|solo|teams`: ein
+SQL-Aggregat über `game_players` (nur `participated`) ⨝ `games` ⨝ `users`. Je Person Abende,
+Siege, Punkte (Summe der Endstände) und Bestwert. Teamspiele zählen für jedes Mitglied mit den
+Punkten des Teams. Sortiert wird nach Siegen, dann Abenden, dann Name (deutsche Sortierung);
+gleiche Siege und Abende teilen sich den Platz (1, 1, 3). „Dieses Jahr“ beginnt am 1. Januar
+in `Europe/Berlin` (`date_trunc('year', now, 'Europe/Berlin')`), „90 Tage“ zählt rollierend.
+Dazu die Quizmaster: gewertete Abende je Host.
+
+**Historie** `GET /api/history?before=…&limit=20`: die Abende, neueste zuerst, seitenweise mit
+Keyset-Cursor `<endedAt ISO>_<id>` (ein kaputter Cursor gibt `400`). Je Abend Quiz, Host,
+Spielart, Beginn und Ende, Zahl der Mitspieler und die Sieger (im Team-Modus die Teams).
+
+**Spielbericht** `GET /api/history/:id` (`404`, wenn der Abend nicht gewertet ist):
+`projectHistory(state, {quiz, mediaUrl})` in der Engine macht aus dem Endzustand und dem beim
+Start eingefrorenen Quiz Endstand, Runden mit Kategorien und Fragen, die Antworten pro Frage
+(`attempts`: wer, im Team-Modus der buzzernde Spieler, Zug oder Buzzer, richtig, Punkte) und die
+Korrekturen des Hosts.
+
+Auch nach dem Spiel bleibt geheim, was nicht gespielt wurde, denn ein Quiz kann wieder auf den
+Tisch kommen (bewusst enger als „nach dem Spiel ist alles sichtbar“ im Plan):
+
+- Nur gespielte Fragen (Schlüssel in `progress.tiles`) tragen Frage- und Antwortseite. Andere
+  haben nur ihren Wert; eine Runde ganz ohne gespielte Frage hat weder Namen noch Kategorien.
+- Keine IDs von Fragen, Dateien oder YouTube-Videos ungespielter Inhalte, keine Host-Notizen,
+  keine Original-Dateinamen.
+- Medien-URLs werden nur für gespielte Seiten signiert und nur für Dateien mit Status `ready`;
+  ist eine Datei weg, steht dort `null`.
+
+Alle drei Endpunkte verlangen eine Anmeldung. Anders als im Plan steht das Leaderboard nicht auf
+der Login-Seite: Die Namen der Server-Mitglieder bleiben hinter dem Discord-Login.
+
+**Im Browser:** `/leaderboard` (Filter in der URL, beim Umschalten bleiben die alten Zahlen
+blass stehen), `/history` (seitenweise, nach Monaten in deutscher Zeit gruppiert) und
+`/history/:id` (das Brett am Ende jeder Runde mit ✓/✗, jedes gespielte Feld springt zu seiner
+Frage; Clips mit Media-Fragment `#t=start,ende`, „nur Ton“ bleibt nur Ton). Die Seiten laden
+erst bei Bedarf. Auf der Übersicht zeigen zwei Karten die ersten fünf und die letzten drei
+Abende, nach einem gewerteten Spiel führt „Zum Spielbericht“ direkt zum Abend.
+
+**Tests:** Engine (Bericht, Geheimhaltung, Medien, Teams), Server (Zählung, Filter,
+Jahresgrenze in Berlin, 90 Tage, Seiten, Inhalt und Geheimhaltung des Berichts, signierte
+Medien, `404`/`401`), Web (Seiten, Karten der Übersicht, Link nach dem Spiel). Der
+Playwright-Test des Abends öffnet danach Spielbericht, Leaderboard und Historie.

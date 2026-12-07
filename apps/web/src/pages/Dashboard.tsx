@@ -9,6 +9,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
+import { LeaderboardCard, RecentEveningsCard } from '../stats/DashboardCards';
 import styles from './Dashboard.module.css';
 
 export function Dashboard({ user }: { user: UserDto }) {
@@ -54,12 +55,11 @@ export function Dashboard({ user }: { user: UserDto }) {
             <Card title={de.dashboard.join} className={styles.joinCard}>
               <JoinGame />
             </Card>
+            <LeaderboardCard you={user.id} />
+            <RecentEveningsCard />
             <Card title={de.quizzes.others}>
               {list(others, de.quizzes.othersEmpty, false)}
               <p className={cx(styles.muted, styles.hint)}>{de.quizzes.othersHint}</p>
-            </Card>
-            <Card title={de.dashboard.history}>
-              <p className={styles.muted}>{de.dashboard.historySoon}</p>
             </Card>
           </div>
         </div>

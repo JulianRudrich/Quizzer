@@ -23,8 +23,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M6          | Medien: Upload, Verarbeitung, signierte URLs, Medien im Editor            | ✅     |
 | M7          | Clips für alle synchron, Bild-Zoom, Lautstärke, Soundeffekte              | ✅     |
 | M8          | Import des alten Dinopardy                                                | ✅     |
-| M9          | Leaderboard und Historie                                                  | ⏳     |
-| M10–M12     | YouTube, Bild-Effekte, Präsentationsansicht, Webcams, Härtung             | –      |
+| M9          | Leaderboard und Historie                                                  | ✅     |
+| M10         | YouTube, Bild-Effekte (Unschärfe, Pixel), Präsentationsansicht            | ⏳     |
+| M11–M12     | Webcams, Härtung                                                          | –      |
 
 ## Ein Abend
 
@@ -42,6 +43,10 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
    jeden Schritt rückgängig machen. Clips startet er für alle zugleich und sieht vorher, wessen
    Browser sie schon geladen hat. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
    über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
+6. Danach führt „Zum Spielbericht“ zum Abend: Endstand, das Brett am Ende jeder Runde und alle
+   gespielten Fragen mit Antwort und wer richtig oder falsch lag. Gewertete Abende zählen fürs
+   **Leaderboard** (gesamt, dieses Jahr, 90 Tage; Einzel oder Teams) und stehen unter
+   **Vergangene Abende**. Beides auch auf der Übersicht.
 
 ## Altes Dinopardy übernehmen
 

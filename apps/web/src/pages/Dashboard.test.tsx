@@ -184,6 +184,102 @@ describe('dashboard', () => {
   });
 });
 
+describe('dashboard stats', () => {
+  const player = (rank: number, id: string, name: string, wins: number) => ({
+    rank,
+    user: { id, displayName: name, avatarUrl: null },
+    games: 4,
+    wins,
+    points: 1000,
+    best: 500,
+  });
+
+  it('shows the top five and the last evenings', async () => {
+    const fetchMock = mockApi({
+      'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+      'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+      'GET /api/quizzes': () => jsonResponse({ quizzes: [] }),
+      'GET /api/games': () => jsonResponse({ games: [] }),
+      'GET /api/leaderboard': () =>
+        jsonResponse({
+          players: [
+            player(1, 'u-carl', 'Carl', 3),
+            player(2, anna.id, 'Anna', 1),
+            player(3, 'u-dora', 'Dora', 1),
+            player(3, ben.id, 'Ben', 1),
+            player(5, 'u-emil', 'Emil', 0),
+            player(6, 'u-frida', 'Frida', 0),
+          ],
+          quizmasters: [],
+        }),
+      'GET /api/history': () =>
+        jsonResponse({
+          games: [
+            {
+              id: 'g-1',
+              quizTitle: 'Bens Musikquiz',
+              host: ben,
+              mode: 'solo',
+              startedAt: null,
+              endedAt: '2026-12-05T21:30:00Z',
+              players: 4,
+              winners: ['Carl'],
+            },
+          ],
+          next: null,
+        }),
+    });
+
+    renderRoute('/');
+
+    const leaderboard = (await screen.findByRole('heading', { name: 'Leaderboard' }))
+      .parentElement!;
+    await waitFor(() => expect(within(leaderboard).getAllByRole('listitem')).toHaveLength(5));
+    expect(
+      within(leaderboard)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['1CCarl3 Siege', '2AAnna1 Sieg', '3DDora1 Sieg', '3BBen1 Sieg', '5EEmil0 Siege']);
+    expect(
+      within(leaderboard).getByRole('link', { name: 'Ganzes Leaderboard →' }).getAttribute('href'),
+    ).toBe('/leaderboard');
+
+    const history = screen.getByRole('heading', { name: 'Letzte Abende' }).parentElement!;
+    const evening = await within(history).findByRole('link', {
+      name: 'Bens Musikquiz, Samstag, 5. Dezember 2026',
+    });
+    expect(evening.getAttribute('href')).toBe('/history/g-1');
+    expect(within(history).getByRole('link', { name: 'Alle Abende →' }).getAttribute('href')).toBe(
+      '/history',
+    );
+    expect(fetchMock.mock.calls.map(([url]) => String(url as string))).toContain(
+      '/api/history?limit=3',
+    );
+  });
+
+  it('says what will show up after the first evening', async () => {
+    mockApi({
+      'GET /api/health': () => jsonResponse({ ok: true, appName: 'Dinopardy!' }),
+      'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
+      'GET /api/quizzes': () => jsonResponse({ quizzes: [] }),
+      'GET /api/games': () => jsonResponse({ games: [] }),
+      'GET /api/leaderboard': () => jsonResponse({ players: [], quizmasters: [] }),
+      'GET /api/history': () => jsonResponse({ games: [], next: null }),
+    });
+
+    renderRoute('/');
+
+    expect(
+      await screen.findByText('Nach dem ersten gewerteten Abend steht hier, wer vorne liegt.'),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText('Noch kein gewerteter Abend. Nach dem ersten Spiel steht er hier.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ganzes Leaderboard →' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Alle Abende →' })).toBeNull();
+  });
+});
+
 const openGame: GameSummary = {
   id: '22222222-2222-4222-8222-222222222222',
   code: 'K7QM2X',

@@ -48,16 +48,28 @@ eigenes CSS-Modul daneben.
 - **Import:** drei Schritte als Karten mit Bernstein-Nummer (erledigt: Farn-Haken), eine
   gestrichelte Ablagefläche für die Datei, die Vorschau als Mini-Brett (gestrichelt = leeres
   Feld, Symbole für Bild und MP3). Hinweise stehen in Bernstein, Fehler in Lava.
+- **Leaderboard:** Wer vorne liegt, steht im Bernstein-Spotlight (Avatar mit Ring, Name in
+  Gold). Die Rangliste besteht aus Pillen mit Rang-Plaketten in Gold, Silber und Bronze, die
+  eigene Zeile ist warm hinterlegt. Auf Telefonen bleibt nur die Spalte Siege; Abende und
+  Punkte stehen dann unter dem Namen.
+- **Vergangene Abende:** Jeder Abend ist ein Kalenderblatt (Wochentag auf Bernsteinband, darunter
+  der Tag) mit Quiz, Host und den Siegern hinter einem Pokal. Monate trennen Überschriften mit
+  Linie.
+- **Spielbericht:** Siegerbox mit Pokal neben dem Endstand (Farbpunkt je Spieler oder Team). Pro
+  Runde das Brett am Ende: Farn mit ✓ = richtig beantwortet, Lava mit ✗ = niemand lag richtig,
+  gestrichelt = nicht gespielt. Darunter die Fragen als Karten (Frage | Antwort, die Antwort mit
+  Bernsteinkante), wer geantwortet hat als Chips mit ✓/✗ und Punkten.
 - **Bühnenlicht:** kühles Licht von oben und feines Korn (`public/grain.svg`) im Hintergrund.
 
 ## Bausteine
 
-| Baustein | Varianten und Regeln                                                                                                                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button` | Pillen. `gold` für die Hauptaktion (eine pro Ansicht), `ghost` für alles andere, `ok`/`bad` zum Bewerten, `discord` für den Login, `size="sm"` für Werkzeuge. Deaktiviert neutral grau statt verblasster Farbe. |
-| `Card`   | Fläche `--surface`, 1-px-Linie, Radius `--r-xl`                                                                                                                                                                 |
-| `Field`  | dunkle Mulde (`--field-*`), Bernstein-Fokusring                                                                                                                                                                 |
-| Radien   | `--r-sm` 9 px, `--r-md` 13 px, `--r-lg` 18 px, `--r-xl` 26 px, Pillen 999 px                                                                                                                                    |
+| Baustein    | Varianten und Regeln                                                                                                                                                                                            |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`    | Pillen. `gold` für die Hauptaktion (eine pro Ansicht), `ghost` für alles andere, `ok`/`bad` zum Bewerten, `discord` für den Login, `size="sm"` für Werkzeuge. Deaktiviert neutral grau statt verblasster Farbe. |
+| `Card`      | Fläche `--surface`, 1-px-Linie, Radius `--r-xl`                                                                                                                                                                 |
+| `Field`     | dunkle Mulde (`--field-*`), Bernstein-Fokusring                                                                                                                                                                 |
+| `RankBadge` | runde Rang-Plakette: Gold, Silber, Bronze für die ersten drei, sonst dunkel. Größe per `size` oder `--rank-size` der Umgebung.                                                                                  |
+| Radien      | `--r-sm` 9 px, `--r-md` 13 px, `--r-lg` 18 px, `--r-xl` 26 px, Pillen 999 px                                                                                                                                    |
 
 ## Regeln
 

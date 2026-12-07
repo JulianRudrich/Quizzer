@@ -12,6 +12,17 @@ const PlayPage = lazy(async () => ({ default: (await import('./pages/PlayPage'))
 const ImportPage = lazy(async () => ({
   default: (await import('./import/ImportPage')).ImportPage,
 }));
+const LeaderboardPage = lazy(async () => ({
+  default: (await import('./stats/LeaderboardPage')).LeaderboardPage,
+}));
+const HistoryPage = lazy(async () => ({
+  default: (await import('./stats/HistoryPage')).HistoryPage,
+}));
+const ReportPage = lazy(async () => ({
+  default: (await import('./stats/ReportPage')).ReportPage,
+}));
+
+const loading = <main aria-busy="true" />;
 
 export const routes: RouteObject[] = [
   {
@@ -22,7 +33,7 @@ export const routes: RouteObject[] = [
       {
         path: 'quizzes/:quizId/edit',
         element: (
-          <Suspense fallback={<main aria-busy="true" />}>
+          <Suspense fallback={loading}>
             <EditorPage />
           </Suspense>
         ),
@@ -30,7 +41,7 @@ export const routes: RouteObject[] = [
       {
         path: 'play/:code',
         element: (
-          <Suspense fallback={<main aria-busy="true" />}>
+          <Suspense fallback={loading}>
             <PlayPage />
           </Suspense>
         ),
@@ -38,8 +49,32 @@ export const routes: RouteObject[] = [
       {
         path: 'import',
         element: (
-          <Suspense fallback={<main aria-busy="true" />}>
+          <Suspense fallback={loading}>
             <ImportPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'leaderboard',
+        element: (
+          <Suspense fallback={loading}>
+            <LeaderboardPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'history',
+        element: (
+          <Suspense fallback={loading}>
+            <HistoryPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'history/:gameId',
+        element: (
+          <Suspense fallback={loading}>
+            <ReportPage />
           </Suspense>
         ),
       },

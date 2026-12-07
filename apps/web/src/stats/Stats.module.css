@@ -1,0 +1,472 @@
+/* Leaderboard and history: the page frame the import page uses too. */
+.page {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.main {
+  width: 100%;
+  max-width: 940px;
+}
+
+.back {
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font: 800 clamp(30px, 4.4vw, 46px) / 1.05 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--bone);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: 64ch;
+  margin: 0 0 clamp(22px, 3vw, 30px);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--bone-dim);
+}
+
+.loading {
+  min-height: 240px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.02) 30%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0.02) 70%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 16px 18px;
+  color: var(--lava-200);
+  background: rgba(255, 107, 79, 0.07);
+  border: 1px solid rgba(255, 156, 134, 0.34);
+  border-radius: var(--r-lg);
+}
+
+.failed p {
+  margin: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: clamp(26px, 5vw, 44px) 20px;
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--bone-faint);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-xl);
+}
+
+/* Filters: two pill switches like the lobby's solo/teams switch. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 22px;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  background: rgba(2, 10, 8, 0.45);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.segment {
+  padding: 7px 16px;
+  font: 700 14.5px/1.2 var(--font-display);
+  color: var(--bone-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.segment:hover:not([aria-pressed='true']) {
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 560px) {
+  .filters {
+    display: grid;
+    gap: 10px;
+  }
+
+  .segmented {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+
+  .segment {
+    flex: 1 1 auto;
+    padding: 7px 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
+.segment[aria-pressed='true'] {
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.segment:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.results {
+  display: grid;
+  gap: 20px;
+  transition: opacity 0.2s;
+}
+
+/* The previous numbers while the new filter loads. */
+.stale {
+  opacity: 0.55;
+}
+
+/* The leader in the spotlight. */
+.leaders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 22px;
+  padding: clamp(20px, 3.6vw, 28px);
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(255, 181, 60, 0.2), transparent 60%), var(--surface);
+  border: 1px solid rgba(255, 207, 107, 0.34);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.leaderFaces {
+  display: flex;
+  padding-left: 12px;
+}
+
+.leaderFaces > * {
+  margin-left: -12px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--night-800),
+    0 0 0 5px var(--amber-400),
+    0 10px 30px -6px rgba(255, 170, 40, 0.55);
+}
+
+.kicker {
+  margin: 0 0 4px;
+  font: 700 12.5px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber-300);
+}
+
+.leaderNames {
+  margin: 0;
+  padding-bottom: 0.08em;
+  font: 800 clamp(26px, 4vw, 36px) / 1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: transparent;
+  background: var(--amber-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: var(--glow-text);
+  overflow-wrap: anywhere;
+}
+
+.leaderLine {
+  margin: 4px 0 0;
+  font-size: 15.5px;
+  color: var(--bone-dim);
+}
+
+.card {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.cardTitle {
+  margin: 0 0 4px;
+  font: 700 21px/1.2 var(--font-display);
+  color: var(--bone);
+}
+
+.cardLead {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  color: var(--bone-faint);
+}
+
+.note {
+  margin: 10px 4px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bone-faint);
+}
+
+/* The ranking: rows as pills, numbers in columns. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  margin: -6px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  padding: 4px 10px 2px;
+  font: 600 12px/1.3 var(--font-ui);
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.table thead .num {
+  text-align: right;
+}
+
+.table tbody td,
+.table tbody th {
+  padding: 8px 10px;
+  font: 600 16px/1.3 var(--font-ui);
+  color: var(--bone);
+  text-align: left;
+  vertical-align: middle;
+  background: rgba(255, 255, 255, 0.03);
+  border-block: 1px solid var(--line);
+}
+
+.table tbody td:first-child {
+  border-left: 1px solid var(--line);
+  border-radius: 999px 0 0 999px;
+}
+
+.table tbody td:last-child {
+  border-right: 1px solid var(--line);
+  border-radius: 0 999px 999px 0;
+}
+
+.table tbody .num {
+  text-align: right;
+}
+
+/* You: a warmer row. */
+.table tbody .you td,
+.table tbody .you th {
+  background: rgba(255, 181, 60, 0.08);
+  border-color: rgba(255, 207, 107, 0.36);
+}
+
+.table tbody .you .playerName {
+  color: var(--amber-200);
+}
+
+.rankCol {
+  width: 46px;
+}
+
+.table tbody .rankCol {
+  padding: 6px 4px 6px 7px;
+}
+
+.table tbody .playerCell {
+  width: 100%;
+  max-width: 0;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.playerText {
+  display: grid;
+  min-width: 0;
+}
+
+.playerName {
+  min-width: 0;
+  font: 650 16.5px/1.3 var(--font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wraps between its parts rather than cutting off a number. */
+.playerMeta {
+  display: none;
+  font: 500 13px/1.35 var(--font-ui);
+  color: var(--bone-faint);
+}
+
+.playerMeta > span {
+  white-space: nowrap;
+}
+
+.table tbody .wins {
+  font: 800 18px/1 var(--font-display);
+  color: var(--amber-300);
+}
+
+/* Narrow: rank, player and wins; evenings and points move under the name. */
+@media (max-width: 560px) {
+  .optional {
+    display: none;
+  }
+
+  .playerMeta {
+    display: block;
+  }
+
+  .table {
+    --rank-size: 26px;
+  }
+
+  .table tbody td,
+  .table tbody th {
+    padding: 6px 8px;
+  }
+
+  /* The wins are the last visible column now: they close the pill. */
+  .table tbody .wins {
+    padding-right: 16px;
+    border-right: 1px solid var(--line);
+    border-radius: 0 999px 999px 0;
+  }
+
+  .rankCol {
+    width: 38px;
+  }
+
+  .table thead th {
+    padding-inline: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .table thead .wins {
+    padding-right: 16px;
+  }
+
+  .player {
+    gap: 8px;
+  }
+}
+
+/* Quizmasters */
+.masters {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.master {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+/* Name and count side by side; the count moves below when the line is too short. */
+.masterText {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+}
+
+.hosted {
+  font-size: 14px;
+  color: var(--bone-faint);
+  white-space: nowrap;
+}
+
+/* History: months, then one link per evening. */
+.month + .month {
+  margin-top: 26px;
+}
+
+.monthTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font: 600 12.5px/1.3 var(--font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.monthTitle::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.evenings {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
+}

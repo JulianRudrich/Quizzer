@@ -296,8 +296,11 @@ describe('game page', () => {
     game.end(true);
     await update(game.playerView('ben'));
     expect(screen.getByText('Gewonnen hat')).toBeTruthy();
-    expect(screen.queryByText('Dieses Spiel zählt nicht für das Leaderboard.')).toBeNull();
+    expect(screen.queryByText('Dieses Spiel zählt nicht für Leaderboard und Historie.')).toBeNull();
     expect(screen.getByRole('link', { name: 'Zur Übersicht' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Zum Spielbericht' }).getAttribute('href')).toBe(
+      `/history/${GAME_ID}`,
+    );
   });
 
   it('lets the host go back to the board or end the game from the finale', async () => {
@@ -320,7 +323,7 @@ describe('game page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     // Ending from the host bar, here without recording.
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Für das Leaderboard werten' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Für Leaderboard und Historie werten' }));
     fireEvent.click(button('Spiel beenden'));
     fireEvent.click(button('Wirklich?'));
     await expectCommand(
@@ -328,7 +331,9 @@ describe('game page', () => {
       () => game.end(false),
       () => game.hostView(),
     );
-    expect(screen.getByText('Dieses Spiel zählt nicht für das Leaderboard.')).toBeTruthy();
+    expect(screen.getByText('Dieses Spiel zählt nicht für Leaderboard und Historie.')).toBeTruthy();
+    // Not recorded: there is no report to go to.
+    expect(screen.queryByRole('link', { name: 'Zum Spielbericht' })).toBeNull();
   });
 
   it('explains games that ended before the first question', async () => {

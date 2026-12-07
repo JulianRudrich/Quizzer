@@ -5,7 +5,7 @@ import { ArmedButton } from '../components/ArmedButton';
 import { Button, buttonClass } from '../components/Button';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
-import { useBusy, useGame, useView } from './context';
+import { useBusy, useGame, useGameState, useView } from './context';
 import styles from './Finale.module.css';
 import { formatPoints } from './format';
 import { memberNames } from './teams';
@@ -163,8 +163,10 @@ export function Finale() {
 /** An ended game: the final standings, or why there are none. */
 export function Result() {
   const view = useView();
+  const gameId = useGameState((state) => state.gameId);
   const result = view.result;
   const t = de.game.result;
+  const recorded = result?.status === 'finished' && result.recorded;
 
   return (
     <main className={styles.result}>
@@ -183,6 +185,11 @@ export function Result() {
           <Link to="/" className={buttonClass('gold')}>
             {de.game.toDashboard}
           </Link>
+          {recorded && gameId && (
+            <Link to={`/history/${gameId}`} className={buttonClass('ghost')}>
+              {t.report}
+            </Link>
+          )}
         </div>
       </section>
     </main>

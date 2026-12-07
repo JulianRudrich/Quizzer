@@ -125,6 +125,36 @@ test('a host and two players play a quiz evening', async ({ browser }) => {
     await anna.page.getByRole('link', { name: 'Zur Übersicht' }).click();
     await expect(anna.page.getByRole('heading', { name: 'Offene Spiele' })).toBeVisible();
     await expect(anna.page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
+
+    // Ben reads the report of the evening straight from the result.
+    await ben.page.getByRole('link', { name: 'Zum Spielbericht' }).click();
+    await expect(ben.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    const standings = ben.page.getByRole('region', { name: 'Endstand' });
+    await expect(standings.getByText('Gewonnen hat')).toBeVisible();
+    await expect(standings.getByRole('listitem').first()).toContainText(other.name);
+    const played = ben.page.getByRole('listitem').filter({ hasText: 'Wer erfand den Buchdruck?' });
+    await expect(played).toContainText('Gutenberg');
+    await expect(played.getByRole('list', { name: 'Antworten' }).getByRole('listitem')).toHaveText([
+      `✗${first.name}falsch−100`,
+      `✓${other.name}richtigBuzzer+100`,
+    ]);
+
+    // Anna finds the winner on the leaderboard: one win from one evening.
+    await anna.page.getByRole('link', { name: 'Ganzes Leaderboard →' }).click();
+    const winner = anna.page
+      .getByRole('row')
+      .filter({ has: anna.page.getByRole('rowheader', { name: other.name }) });
+    await expect(winner.getByRole('cell')).toHaveText([/^\d+$/, '1', '1', '100', '100']);
+    const loser = anna.page
+      .getByRole('row')
+      .filter({ has: anna.page.getByRole('rowheader', { name: first.name }) });
+    await expect(loser.getByRole('cell')).toHaveText([/^\d+$/, '0', '1', '−100', '−100']);
+
+    // And the evening among the past ones, with its report.
+    await anna.page.goto('/history');
+    await anna.page.getByRole('link', { name: new RegExp(`^${title}, `) }).click();
+    await expect(anna.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(anna.page.getByText('Gutenberg')).toBeVisible();
   } finally {
     for (const { context } of everyone) await context.close();
   }
