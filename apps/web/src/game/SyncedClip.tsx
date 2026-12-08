@@ -1,15 +1,32 @@
 import { type Playback, playbackPosition, type ViewClip } from '@quizzer/engine';
 import type { MediaSlot } from '@quizzer/shared';
-import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import { useStore } from 'zustand';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
+import { ClipSync } from '../media/clipSync';
+import { soundSettings } from '../media/settings';
+import {
+  loadYouTubeApi,
+  YouTubeMedia,
+  type YoutubeProblem,
+  YT_STATE,
+  youtubeSource,
+} from '../media/youtube';
 import { useBusy, useGame, useGameState, useServerNow, useView } from './context';
 import styles from './SyncedClip.module.css';
 
 const t = de.game.question;
 
 export type FileClip = Extract<ViewClip, { url: string }>;
+type YoutubeClip = Extract<ViewClip, { kind: 'youtube' }>;
 
 /** Whether a clip is only heard: an audio file, or a video whose picture stays hidden. */
 function soundOnly(clip: ViewClip): boolean {
@@ -30,8 +47,11 @@ export function ClipName({ clip }: { clip: ViewClip }) {
   );
 }
 
-/** Allowed drift before seeking: skipping video frames costs more than skipping audio. */
-const TOLERANCE_MS = { audio: 300, video: 500 };
+/**
+ * Allowed drift before seeking: skipping video frames costs more than skipping audio, and a
+ * YouTube player takes a moment for every seek.
+ */
+const TOLERANCE_MS = { audio: 300, video: 500, youtube: 1000 };
 
 /** "1:05" */
 function clock(ms: number, round: (n: number) => number = Math.floor): string {
@@ -41,7 +61,7 @@ function clock(ms: number, round: (n: number) => number = Math.floor): string {
 
 type ClipState = keyof typeof t.clipState;
 
-function clipState(clip: FileClip, playback: Playback | null, ready: boolean): ClipState {
+function clipState(clip: ViewClip, playback: Playback | null, ready: boolean): ClipState {
   if (playback?.status === 'playing') return 'playing';
   if (playback?.ended) return 'ended';
   if (playback && playback.posMs !== clip.startMs) return 'paused';
@@ -54,11 +74,27 @@ function playbackKey(playback: Playback | null): string {
 }
 
 /**
- * A clip that plays for everyone at the same moment: the slot's element from the page's pool
- * follows the server's playback state. Hosts control it and see who has loaded it; players
- * report when their browser has.
+ * A clip that plays for everyone at the same moment, following the server's playback state.
+ * Hosts control it and see who has loaded it; players report when their browser has.
  */
 export function SyncedClip({
+  slot,
+  clip,
+  playback,
+}: {
+  slot: MediaSlot;
+  clip: ViewClip;
+  playback: Playback | null;
+}) {
+  return clip.kind === 'youtube' ? (
+    <YouTubeClip key={clip.videoId} slot={slot} clip={clip} playback={playback} />
+  ) : (
+    <PooledClip slot={slot} clip={clip} playback={playback} />
+  );
+}
+
+/** Audio and video files: the slot's element from the page's pool. */
+function PooledClip({
   slot,
   clip,
   playback,
@@ -67,9 +103,7 @@ export function SyncedClip({
   clip: FileClip;
   playback: Playback | null;
 }) {
-  const { session, pool } = useGame();
-  const view = useView();
-  const joins = useGameState((state) => state.joins);
+  const { pool } = useGame();
   const ready = useStore(pool.status, (status) => status.ready[slot] === clip.url);
   const screen = useRef<HTMLDivElement>(null);
   const showVideo = clip.kind === 'video' && !clip.hideVideo;
@@ -103,6 +137,148 @@ export function SyncedClip({
     });
   }, [pool, slot, clip, playback]);
 
+  return (
+    <ClipConsole slot={slot} clip={clip} playback={playback} ready={ready}>
+      <div ref={screen} className={cx(styles.screen, showVideo && styles.shown)} />
+    </ClipConsole>
+  );
+}
+
+/**
+ * YouTube: a player of its own (an iframe cannot move without loading anew), driven by the
+ * same sync. A cover hides it until it plays, and all along for sound-only clips: its title
+ * and thumbnail would give the answer away. Nobody can click it either.
+ */
+function YouTubeClip({
+  slot,
+  clip,
+  playback,
+}: {
+  slot: MediaSlot;
+  clip: YoutubeClip;
+  playback: Playback | null;
+}) {
+  const { pool } = useGame();
+  const source = youtubeSource(clip.videoId);
+  const ready = useStore(pool.status, (status) => status.ready[slot] === source);
+  const host = useRef<HTMLDivElement>(null);
+  const [sync, setSync] = useState<ClipSync | null>(null);
+  const [problem, setProblem] = useState<YoutubeProblem | null>(null);
+  // Whether the picture may show: once it plays, until it pauses or ends. Buffering at the
+  // start would show the thumbnail; buffering later keeps the last frame.
+  const [showing, setShowing] = useState(false);
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    let gone = false;
+    const media = new YouTubeMedia(element, {
+      volume: soundSettings.getState().volume,
+      onProblem: setProblem,
+      onState: (state) => {
+        if (state === YT_STATE.PLAYING) setShowing(true);
+        else if (state !== YT_STATE.BUFFERING) setShowing(false);
+      },
+    });
+    const clipSync = new ClipSync(media, {
+      now: pool.now,
+      onBlocked: () => pool.block(),
+      onReady: (value) => pool.setReady(slot, value ? source : null),
+    });
+    const detach = pool.attach(clipSync);
+    const unsubscribe = soundSettings.subscribe((settings) => {
+      media.volume = settings.volume;
+    });
+    loadYouTubeApi().then(
+      (yt) => {
+        if (!gone) media.mount(yt);
+      },
+      () => {
+        if (!gone) setProblem('unavailable');
+      },
+    );
+    setSync(clipSync);
+    return () => {
+      gone = true;
+      unsubscribe();
+      detach();
+      clipSync.dispose();
+      media.destroy();
+      setSync(null);
+    };
+  }, [pool, slot, source]);
+
+  useEffect(() => {
+    sync?.set({
+      url: source,
+      startMs: clip.startMs,
+      endMs: clip.endMs,
+      playback,
+      toleranceMs: TOLERANCE_MS.youtube,
+    });
+  }, [sync, source, clip.startMs, clip.endMs, playback]);
+
+  const covered = clip.hideVideo || !showing || problem !== null;
+  return (
+    <ClipConsole
+      slot={slot}
+      clip={clip}
+      playback={playback}
+      ready={ready && problem === null}
+      problem={problem}
+    >
+      <div
+        className={cx(
+          styles.youtube,
+          clip.hideVideo && styles.youtubeSound,
+          problem !== null && styles.broken,
+        )}
+      >
+        <div ref={host} className={styles.youtubePlayer} />
+        <div
+          className={cx(styles.youtubeCover, !covered && styles.lifted)}
+          data-testid="youtube-cover"
+          data-covered={covered}
+          aria-hidden="true"
+        >
+          <span className={styles.youtubeMark}>
+            {clip.hideVideo ? (
+              <svg viewBox="0 0 24 24">
+                <path d="M13 4h6v4h-4v8.5a3.5 3.5 0 1 1-2-3.16z" />
+              </svg>
+            ) : (
+              <svg className={styles.play} viewBox="0 0 24 24">
+                <path d="M8 5.2v13.6L19 12z" />
+              </svg>
+            )}
+          </span>
+        </div>
+      </div>
+    </ClipConsole>
+  );
+}
+
+/** The console around a clip: its kind, state, position and, for hosts, the controls. */
+function ClipConsole({
+  slot,
+  clip,
+  playback,
+  ready,
+  problem = null,
+  children,
+}: {
+  slot: MediaSlot;
+  clip: ViewClip;
+  playback: Playback | null;
+  ready: boolean;
+  problem?: YoutubeProblem | null;
+  /** The picture, if any. */
+  children: ReactNode;
+}) {
+  const { session } = useGame();
+  const view = useView();
+  const joins = useGameState((state) => state.joins);
+
   // Players tell the host when their browser can play the clip (again after a rejoin: the
   // server forgets it on disconnect).
   const role = view.role;
@@ -129,10 +305,10 @@ export function SyncedClip({
 
   return (
     <div className={cx(styles.clip, playing && styles.live)} data-clip={slot}>
-      <div ref={screen} className={cx(styles.screen, showVideo && styles.shown)} />
+      {children}
       <div className={styles.head}>
         <ClipName clip={clip} />
-        {playing && !showVideo && (
+        {playing && soundOnly(clip) && (
           <span className={styles.wave} aria-hidden="true">
             <i />
             <i />
@@ -141,10 +317,15 @@ export function SyncedClip({
           </span>
         )}
         {host && <Readiness slot={slot} />}
-        <span className={styles.state} data-state={state}>
-          {t.clipState[state]}
+        <span className={styles.state} data-state={problem ? 'problem' : state}>
+          {problem ? t.clipProblem : t.clipState[state]}
         </span>
       </div>
+      {problem && (
+        <p className={styles.problem} role="alert">
+          {t.youtubeProblems[problem]}
+        </p>
+      )}
       <div className={styles.transport}>
         {host && <HostButtons slot={slot} playing={playing} />}
         {host && length !== null ? (

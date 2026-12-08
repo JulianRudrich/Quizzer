@@ -36,7 +36,10 @@ test('a host and two players play a quiz evening', async ({ browser }) => {
     await anna.page.getByRole('button', { name: 'Beitreten' }).click();
     await expect(anna.page).toHaveURL(new RegExp(`/play/${code}$`));
     await ben.page.reload();
-    await ben.page.getByRole('link', { name: new RegExp(title) }).click();
+    await ben.page
+      .getByRole('list', { name: 'Offene Spiele' })
+      .getByRole('link', { name: new RegExp(title) })
+      .click();
     for (const player of players) {
       await expect(
         player.page.getByText('Gleich geht’s los – der Host startet das Spiel.'),
@@ -124,7 +127,12 @@ test('a host and two players play a quiz evening', async ({ browser }) => {
     // The game is over: it is no longer among the open games.
     await anna.page.getByRole('link', { name: 'Zur Übersicht' }).click();
     await expect(anna.page.getByRole('heading', { name: 'Offene Spiele' })).toBeVisible();
-    await expect(anna.page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
+    // (It is among the last evenings now.)
+    await expect(
+      anna.page
+        .getByRole('list', { name: 'Offene Spiele' })
+        .getByRole('link', { name: new RegExp(title) }),
+    ).toHaveCount(0);
 
     // Ben reads the report of the evening straight from the result.
     await ben.page.getByRole('link', { name: 'Zum Spielbericht' }).click();

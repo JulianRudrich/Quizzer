@@ -7,9 +7,10 @@ import {
   QuizMediaResponse,
   type RevealMode,
   RevealPreviewResponse,
+  YoutubeInspectResponse,
 } from '@quizzer/shared';
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { ApiError, apiGet } from './client';
+import { ApiError, apiGet, apiPost } from './client';
 
 /** The two kinds of media slot of a question side. */
 export type MediaSlot = 'image' | 'clip';
@@ -106,5 +107,19 @@ export function revealPreviewQuery(
       ).stages,
     // The links are valid for hours.
     staleTime: 60 * 60 * 1000,
+  });
+}
+
+/**
+ * Whether a YouTube video may be played in the game, with its title and channel (only authors
+ * ask; players never learn them).
+ */
+export function youtubeInspectQuery(videoId: string) {
+  return queryOptions({
+    queryKey: ['youtube-inspect', videoId],
+    queryFn: ({ signal }) =>
+      apiPost('/api/media/youtube/inspect', { videoId }, YoutubeInspectResponse, { signal }),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
   });
 }

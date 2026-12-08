@@ -1,7 +1,12 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
-import { MEDIA_NAME_HEADER, MediaUploadResponse } from '@quizzer/shared';
+import {
+  MEDIA_NAME_HEADER,
+  MediaUploadResponse,
+  YoutubeInspectRequest,
+  YoutubeInspectResponse,
+} from '@quizzer/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireUser } from '../auth/plugin';
@@ -9,6 +14,7 @@ import { HttpError } from '../http/httpError';
 import { parseRange } from '../media/range';
 import { cleanFileName, MediaError, type MediaService } from '../media/service';
 import { type MediaSigner, VARIANT_PATTERN } from '../media/signing';
+import type { YoutubeInspector } from '../media/youtube';
 
 const UPLOAD_STATUS: Record<MediaError['code'], number> = {
   MEDIA_TYPE: 415,
@@ -22,6 +28,28 @@ const UPLOAD_STATUS: Record<MediaError['code'], number> = {
 export interface MediaUploadRoutesOptions {
   media: MediaService;
 }
+
+export interface YoutubeRoutesOptions {
+  youtube: YoutubeInspector;
+}
+
+/**
+ * `POST /api/media/youtube/inspect`: whether a video can be played in the game, with its title
+ * for the editor (only authors see it; players never get titles of YouTube clips).
+ */
+export const youtubeRoutes: FastifyPluginAsyncZod<YoutubeRoutesOptions> = async (
+  app,
+  { youtube },
+) => {
+  app.post(
+    '/media/youtube/inspect',
+    { schema: { body: YoutubeInspectRequest, response: { 200: YoutubeInspectResponse } } },
+    async (request) => {
+      requireUser(request);
+      return youtube.inspect(request.body.videoId);
+    },
+  );
+};
 
 /** `POST /api/media`: the file is the raw request body, its name in `X-File-Name`. */
 export const mediaUploadRoutes: FastifyPluginAsyncZod<MediaUploadRoutesOptions> = async (

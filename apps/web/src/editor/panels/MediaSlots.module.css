@@ -82,6 +82,177 @@
   font-size: 13.5px;
 }
 
+/* "oder ein YouTube-Video": a link field under the pickers, the width of the panel. */
+.link {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.linkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 13px/1.3 var(--font-ui);
+  color: var(--bone-dim);
+}
+
+.ytGlyph {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: var(--lava-400);
+}
+
+.ytGlyph .ytGlyphPlay {
+  fill: var(--bone);
+}
+
+.linkRow {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.linkInput {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  font: 500 14.5px/1.3 var(--font-ui);
+  color: var(--bone);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-sm);
+}
+
+.linkInput::placeholder {
+  color: var(--bone-faint);
+}
+
+.linkInput:hover {
+  border-color: var(--field-border-hover);
+}
+
+.linkInput:focus-visible {
+  outline: none;
+  border-color: var(--amber-400);
+  box-shadow: var(--field-focus);
+}
+
+.linkInput[aria-invalid='true'] {
+  border-color: var(--lava-400);
+}
+
+.link .error {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bone-faint);
+}
+
+/* The author's preview: YouTube's thumbnail until it is asked for, then its player. */
+.ytPreview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 240px;
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.ytPreview iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ytStart {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 0;
+  color: var(--bone);
+  background: #000;
+  border: 0;
+  cursor: pointer;
+}
+
+.ytThumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.ytPlay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 26px -8px rgba(0, 0, 0, 0.8);
+  transition: transform 0.15s;
+}
+
+.ytPlay svg {
+  width: 24px;
+  height: 24px;
+  translate: 2px 0;
+  fill: currentcolor;
+}
+
+.ytStartLabel {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  font: 600 14px/1.3 var(--font-ui);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.ytStartLabel small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.ytStart:hover .ytThumb {
+  opacity: 0.75;
+}
+
+.ytStart:hover .ytPlay {
+  transform: scale(1.06);
+}
+
+.ytStart:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.ytAds {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
 .upload {
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.025);
@@ -382,5 +553,10 @@
   .processing::before,
   .stagePending {
     animation: none;
+  }
+
+  .ytThumb,
+  .ytPlay {
+    transition: none;
   }
 }

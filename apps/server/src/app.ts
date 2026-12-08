@@ -19,6 +19,7 @@ import { isSpaNavigation, registerSpa } from './http/static';
 import { MediaService } from './media/service';
 import { MediaSigner } from './media/signing';
 import { MediaStorage } from './media/storage';
+import { YoutubeInspector } from './media/youtube';
 import { QuizService } from './quizzes/service';
 import { type GameClock, systemClock } from './realtime/clock';
 import { GameHub } from './realtime/gameHub';
@@ -26,7 +27,7 @@ import { createSocketServer, sessionRoom } from './realtime/io';
 import { QuizEditorHub } from './realtime/quizEditor';
 import { gameRoutes } from './routes/games';
 import { healthRoutes } from './routes/health';
-import { mediaFileRoutes, mediaUploadRoutes } from './routes/media';
+import { mediaFileRoutes, mediaUploadRoutes, youtubeRoutes } from './routes/media';
 import { meRoutes } from './routes/me';
 import { quizRoutes } from './routes/quizzes';
 import { statsRoutes } from './routes/stats';
@@ -140,6 +141,9 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
       await api.register(meRoutes);
       await api.register(quizRoutes, { quizzes, editor, media });
       await api.register(mediaUploadRoutes, { media });
+      await api.register(youtubeRoutes, {
+        youtube: new YoutubeInspector(() => now().getTime(), deps.fetch),
+      });
       await api.register(gameRoutes, { games });
       await api.register(statsRoutes, { stats });
     },

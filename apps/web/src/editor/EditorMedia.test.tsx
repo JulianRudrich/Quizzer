@@ -1,6 +1,14 @@
-import type { MediaDto, QuizClip, QuizImage, QuizOp } from '@quizzer/shared';
+import type {
+  MediaDto,
+  QuizClip,
+  QuizImage,
+  QuizOp,
+  YoutubeInspectResponse,
+} from '@quizzer/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeYouTube } from '../media/testing';
+import { resetYouTubeApi, YOUTUBE_HOST } from '../media/youtube';
 import type * as SocketModule from '../realtime/socket';
 import { FakeXhr, jsonResponse, mockApi, renderRoute } from '../test-utils';
 import { anna, ben, FakeSocket, joinAck, QUIZ_ID, quizDetail } from './testing';
@@ -48,11 +56,16 @@ const ready = (overrides: Partial<MediaDto> = {}) =>
 
 let socket: FakeSocket;
 let listed: MediaDto[];
+/** What the server says about YouTube videos (unknown for any other). */
+let inspections: Record<string, YoutubeInspectResponse>;
+let inspected: string[];
 
 beforeEach(() => {
   socket = new FakeSocket();
   sockets.current = socket;
   listed = [];
+  inspections = {};
+  inspected = [];
   FakeXhr.instances = [];
   vi.stubGlobal('XMLHttpRequest', FakeXhr);
   mockApi({
@@ -60,6 +73,11 @@ beforeEach(() => {
     'GET /api/me': () => jsonResponse({ user: { ...anna, isAdmin: false } }),
     'GET /api/users': () => jsonResponse({ users: [anna, ben] }),
     [`GET /api/quizzes/${QUIZ_ID}/media`]: () => jsonResponse({ media: listed }),
+    'POST /api/media/youtube/inspect': (init) => {
+      const { videoId } = JSON.parse(init?.body as string) as { videoId: string };
+      inspected.push(videoId);
+      return jsonResponse(inspections[videoId] ?? { status: 'unknown' });
+    },
     [`GET /api/quizzes/${QUIZ_ID}/media/${IMAGE_ID}/reveal`]: (_init, url) => {
       const query = new URL(url, 'http://localhost').searchParams;
       const steps = Number(query.get('steps'));
@@ -295,5 +313,133 @@ describe('media in the editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Prüfung' }));
     expect(screen.getByText('Noch nicht spielbereit')).toBeTruthy();
     expect(screen.getByText(/Mediendatei konnte nicht verarbeitet werden/)).toBeTruthy();
+  });
+});
+
+describe('YouTube in the editor', () => {
+  const VIDEO = 'abcdefghijk';
+  const song: YoutubeInspectResponse = { status: 'ok', title: 'Ein Lied', author: 'Die Band' };
+  let youtube: ReturnType<typeof fakeYouTube>;
+  beforeEach(() => {
+    youtube = fakeYouTube();
+    window.YT = youtube.YT;
+  });
+  afterEach(() => {
+    delete window.YT;
+    resetYouTubeApi();
+  });
+
+  const linkField = () => within(promptMedia()).getByRole('textbox', { name: /YouTube-Video/ });
+  const youtubeClip = (clip: Partial<Extract<QuizClip, { kind: 'youtube' }>> = {}) => ({
+    type: 'setQuestion',
+    questionId: FIRST_QUESTION,
+    prompt: { clip: { kind: 'youtube', videoId: VIDEO, hideVideo: false, ...clip } },
+  });
+
+  it('adds a video from a pasted link once YouTube allows embedding it', async () => {
+    inspections[VIDEO] = song;
+    await openEditor();
+    fireEvent.paste(linkField(), {
+      clipboardData: { getData: () => `https://youtu.be/${VIDEO}?t=42` },
+    });
+    expect(await nextOps()).toEqual([youtubeClip({ startMs: 42_000 })]);
+    // Asked once: the clip shows the answer it was added with.
+    expect(within(promptMedia()).getByText('Ein Lied · Die Band')).toBeTruthy();
+    expect(inspected).toEqual([VIDEO]);
+    expect(within(promptMedia()).getByRole('link', { name: /Auf YouTube/ })).toHaveProperty(
+      'href',
+      `https://www.youtube.com/watch?v=${VIDEO}&t=42s`,
+    );
+    expect(within(promptMedia()).getByRole('textbox', { name: 'Start' })).toHaveProperty(
+      'value',
+      '0:42',
+    );
+    // YouTube's player is loaded only when asked for.
+    expect(youtube.players).toHaveLength(0);
+    expect(within(promptMedia()).queryByRole('textbox', { name: /YouTube-Video/ })).toBeNull();
+  });
+
+  it('explains links it cannot use', async () => {
+    inspections[VIDEO] = { status: 'notEmbeddable' };
+    await openEditor();
+    fireEvent.change(linkField(), { target: { value: 'kein Link' } });
+    fireEvent.keyDown(linkField(), { key: 'Enter' });
+    expect(within(promptMedia()).getByRole('alert').textContent).toMatch(
+      /^Das ist kein YouTube-Link\./,
+    );
+
+    fireEvent.change(linkField(), { target: { value: `youtube.com/watch?v=${VIDEO}` } });
+    expect(within(promptMedia()).queryByRole('alert')).toBeNull();
+    fireEvent.click(button('Hinzufügen', promptMedia()));
+    expect((await within(promptMedia()).findByRole('alert')).textContent).toMatch(
+      /^Dieses Video läuft nur auf YouTube/,
+    );
+    expect(socket.has('quiz:ops')).toBe(false);
+    expect(linkField()).toHaveProperty('value', `youtube.com/watch?v=${VIDEO}`);
+  });
+
+  it('takes a link dropped onto the clip picker, even when YouTube cannot be asked', async () => {
+    await openEditor();
+    const picker = within(promptMedia()).getByText('+ Audio oder Video').closest('label')!;
+    fireEvent.drop(picker, {
+      dataTransfer: {
+        files: [],
+        types: ['text/uri-list'],
+        getData: (type: string) =>
+          type === 'text/uri-list' ? `# from the tab\nhttps://www.youtube.com/shorts/${VIDEO}` : '',
+      },
+    });
+    expect(await nextOps()).toEqual([youtubeClip()]);
+    expect(within(promptMedia()).getByText(/^YouTube ließ sich gerade nicht fragen/)).toBeTruthy();
+  });
+
+  it("previews the video with YouTube's player and takes positions from it", async () => {
+    inspections[VIDEO] = song;
+    await openEditor({
+      clip: { kind: 'youtube', videoId: VIDEO, startMs: 12_000, hideVideo: false },
+    });
+    await within(promptMedia()).findByText('Ein Lied · Die Band');
+    expect(
+      within(promptMedia()).queryByRole('button', {
+        name: 'Aktuelle Position als Ende übernehmen',
+      }),
+    ).toBeNull();
+
+    fireEvent.click(button('Vorschau abspielen lädt den Player von YouTube', promptMedia()));
+    await waitFor(() => expect(youtube.players).toHaveLength(1));
+    const player = youtube.players[0]!;
+    expect(player.options).toMatchObject({
+      host: YOUTUBE_HOST,
+      videoId: VIDEO,
+      playerVars: { autoplay: 1, start: 12 },
+    });
+    expect(promptMedia().contains(player.iframe)).toBe(true);
+    player.duration = 200;
+    await server(() => player.ready());
+
+    const start = within(promptMedia()).getByRole('textbox', { name: 'Start' });
+    fireEvent.change(start, { target: { value: '3:30' } });
+    expect(
+      within(promptMedia()).getByText('Der Start liegt hinter dem Ende des Videos.'),
+    ).toBeTruthy();
+    fireEvent.blur(start);
+    player.time = 75.25;
+    fireEvent.click(button('Aktuelle Position als Ende übernehmen', promptMedia()));
+    fireEvent.click(
+      within(promptMedia()).getByRole('checkbox', {
+        name: 'Nur den Ton abspielen (Bild verbergen)',
+      }),
+    );
+    expect(await nextOps()).toEqual([
+      youtubeClip({ startMs: 12_000, endMs: 75_250, hideVideo: true }),
+    ]);
+
+    // The range plays from its start and stops at its end.
+    player.calls.length = 0;
+    fireEvent.click(button('▶ Ausschnitt abspielen', promptMedia()));
+    expect(player.calls).toEqual(['seek 12', 'play']);
+    player.time = 75.4;
+    await waitFor(() => expect(player.calls).toContain('pause'));
+    expect(button('▶ Ausschnitt abspielen', promptMedia())).toBeTruthy();
   });
 });

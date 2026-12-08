@@ -41,6 +41,15 @@ eigenes CSS-Modul daneben.
 - **Clip-Konsole:** dunkle Mulde unter dem Bild mit Zustandsplakette (bereit, läuft, pausiert),
   Fortschrittsbalken und, solange Ton läuft, vier hüpfenden Balken. Hosts bekommen einen runden
   Bernstein-Knopf für Abspielen/Pause, „Von vorn“, einen Schieber und die Plakette „2/3 bereit“.
+- **Bild in Stufen:** Die Stufen blenden ineinander über, eine Plakette mit Punkten zeigt
+  „2/4“. Hosts sehen das ganze Bild klein im Eck und darunter die Knöpfe „Eine Stufe zurück“,
+  „Schärfer“/„Feiner“ und „Ganz zeigen“. Im Editor stehen alle Stufen als Filmstreifen
+  nebeneinander, die letzte mit Bernsteinrand („ganz“).
+- **YouTube-Clip:** Der Player liegt in einem 16:9-Rahmen unter einer Abdeckung aus Nachtgrün
+  mit feinen Diagonalen und einem Bernstein-Ring (▶, bei „nur Ton“ ♪, der beim Abspielen
+  pulsiert). Läuft das Video, wird die Abdeckung durchsichtig, nur ein schwarzes Band oben
+  bleibt. Fehler färben Ring und Plakette Lava, darunter steht in einer Lava-Box, was los ist.
+  Im Editor zeigt die Vorschau YouTubes Vorschaubild mit rundem Bernstein-Knopf.
 - **Fragedialog:** oben links der Ton (Lautstärke, Soundeffekte), oben rechts für Hosts das
   Schließen. Ab 960 px Breite steht das Host-Pult rechts neben der Bühne.
 - **Lobby und Finale:** Der Beitrittscode steht als Buchstaben-Kacheln da. Die Siegerehrung

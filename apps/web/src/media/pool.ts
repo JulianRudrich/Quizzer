@@ -33,10 +33,13 @@ export class MediaPool {
   }));
   readonly effects = new SoundEffects();
   private readonly channels = new Map<MediaSlot, Channel>();
+  /** Syncs of players outside the pool (YouTube): "Ton einschalten" retries them too. */
+  private readonly attached = new Set<ClipSync>();
   private readonly unlocked = new WeakSet<HTMLMediaElement>();
   private unsubscribe: (() => void) | null = null;
 
-  constructor(private readonly now: () => number) {}
+  /** `now`: the server's time in ms, the clock of every clip. */
+  constructor(readonly now: () => number) {}
 
   /** Follows the volume setting; `start` and `dispose` may alternate (React StrictMode). */
   start(): void {
@@ -94,6 +97,25 @@ export class MediaPool {
     this.status.setState({ blocked: false });
     this.effects.unlock();
     for (const { sync } of this.channels.values()) sync.retry();
+    for (const sync of this.attached) sync.retry();
+  }
+
+  /** A player outside the pool joins its sound handling; returns how it leaves again. */
+  attach(sync: ClipSync): () => void {
+    this.attached.add(sync);
+    return () => this.attached.delete(sync);
+  }
+
+  /** The browser refused to play: the page asks for a click. */
+  block(): void {
+    this.status.setState({ blocked: true });
+  }
+
+  /** Which clip of a slot can play without waiting (players outside the pool report here). */
+  setReady(slot: MediaSlot, source: string | null): void {
+    this.status.setState((state) =>
+      state.ready[slot] === source ? state : { ready: { ...state.ready, [slot]: source } },
+    );
   }
 
   /** Stops everything; channels are created anew when needed again. */

@@ -114,6 +114,7 @@ function QuizItem({ quiz, editable }: { quiz: QuizSummary; editable: boolean }) 
 function JoinGame() {
   const id = useId();
   const errorId = useId();
+  const gamesId = useId();
   const [code, setCode] = useState('');
   const [invalid, setInvalid] = useState(false);
   const navigate = useNavigate();
@@ -157,13 +158,15 @@ function JoinGame() {
           </p>
         )}
       </form>
-      <h3 className={styles.subheading}>{de.dashboard.openGames}</h3>
+      <h3 id={gamesId} className={styles.subheading}>
+        {de.dashboard.openGames}
+      </h3>
       {games.isPending ? (
         <p className={styles.muted} aria-busy="true" />
       ) : !games.data || games.data.length === 0 ? (
         <p className={styles.muted}>{de.dashboard.noOpenGames}</p>
       ) : (
-        <ul className={styles.games}>
+        <ul className={styles.games} aria-labelledby={gamesId}>
           {games.data.map((game) => (
             <li key={game.id}>
               <Link to={`/play/${game.code}`} className={styles.game}>

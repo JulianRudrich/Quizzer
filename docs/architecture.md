@@ -245,7 +245,6 @@ damit nichts gescrollt werden muss.
   im Kopf der Seite und oben links im Fragedialog. Die Effekte (Buzzer, richtig, falsch, Zeit
   um, Siegerehrung) erzeugt die Web Audio API: keine Dateien, keine Lizenzen.
 - Für die CSP (M12): `media-src 'self' data:`, denn die Stille ist eine `data:`-URL.
-- YouTube-Clips nennt der Dialog bis M10 nur.
 
 **Tests:** Server-Tests mit echten Dateien aus ffmpeg (Bild mit EXIF-Drehung, WAV, MP3 mit
 ID3-Tag, H.264 und MPEG-4), Range und Signaturen, Kontingent, Rechte in Ops, Spielbereitschaft
@@ -253,6 +252,69 @@ und Links im Spiel; Web-Tests für Upload, Prüfung, Clip-Bereich und Spieldialo
 Playwright-Test lädt Bild und Ton hoch, spielt die Frage mit einem zweiten Browser und prüft,
 dass beide Browser den Clip an derselben Stelle spielen und anhalten. `ClipSync` und
 `MediaPool` haben Unit-Tests mit Fake-Timern.
+
+## Medien-Extras (M10)
+
+### Bilder in Stufen aufdecken
+
+Ein Fragebild kann `reveal: 'blur' | 'pixelate'` mit `steps` 2–6 haben (Antwortbilder sind
+immer ganz zu sehen). Im Spiel beginnt es bei Stufe 1; der Host deckt mit „Schärfer“ bzw.
+„Feiner“ Stufe für Stufe auf (`setImageStep`), nach der letzten Stufe und spätestens mit der
+Antwort ist es ganz zu sehen.
+
+- **Der Server rendert die Stufen** (`apps/server/src/media/reveal.ts`), ein CSS-Filter ließe
+  sich in den Entwicklertools abschalten. Varianten heißen `blur-<Stufen>-<Stufe>` und
+  `pixelate-<Stufen>-<Stufe>` und entstehen beim ersten Abruf (gleichzeitige Abrufe teilen sich
+  eine Berechnung). Der Spielraum lässt sie beim Öffnen und nach jedem Quiz-Update im
+  Hintergrund vorbereiten, damit kein Spieler wartet.
+- **Kurven:** Verpixelt wächst die Zahl der Blöcke geometrisch von 6 auf 48 Spalten, die
+  Unschärfe sinkt geometrisch (σ 28 → 4,5 auf einer 480-px-Kopie). Auch die letzte Stufe verrät
+  so nichts Lesbares. Pixel-Stufen haben genau das Seitenverhältnis des Bildes.
+- **Geheimhaltung:** Spieler bekommen nur den Link der aktuellen Stufe, der Host zusätzlich das
+  ganze Bild (klein im Eck, „siehst nur du“).
+- **Im Browser** blendet eine neue Stufe über die alte (700 ms), eine Plakette zeigt „Stufe 2
+  von 4“. Verpixelte Stufen werden mit `image-rendering: pixelated` skaliert, damit Blöcke
+  Blöcke bleiben.
+- **Editor:** „Aufdecken“ (Sofort ganz, Unscharf, Verpixelt) und „Stufen“ mit einer Vorschau
+  aller Stufen nebeneinander (`GET /api/quizzes/:id/media/:mediaId/reveal`, nur Autoren).
+
+### YouTube-Clips
+
+Ein Clip kann statt einer Datei ein YouTube-Video sein (`{kind: 'youtube', videoId, startMs?,
+endMs?, hideVideo}`); ohne Ende läuft es bis zum Schluss.
+
+- **Hinzufügen:** Im Editor unter den Medienplätzen einen Link einfügen (eingefügt wird sofort
+  übernommen) oder auf den Clip-Platz ziehen. `parseYoutubeLink` (`packages/shared/src/media`)
+  versteht Watch-Seiten, `youtu.be`, Shorts, Embed, YouTube Music und `t=`/`start=`.
+- **Prüfung:** `POST /api/media/youtube/inspect` fragt YouTubes oEmbed (5 s Zeitlimit, Antworten
+  1 h im Speicher): `ok` mit Titel und Kanal, `notEmbeddable` (401/403, der Besitzer verbietet
+  das Einbetten), `notFound` (400/404) oder `unknown`. Die ersten beiden lehnt der Editor ab,
+  bei `unknown` nimmt er das Video trotzdem und sagt, dass es nicht geprüft werden konnte.
+  Titel und Kanal sehen nur Autoren.
+- **Editor:** Titel · Kanal, Link zu YouTube, Start und Ende, „nur Ton“, ein Hinweis auf Werbung.
+  Die Vorschau lädt YouTubes Player (mit Bedienelementen) erst auf Klick, vorher zeigt sie nur
+  das Vorschaubild; mit ihr gehen „aktuelle Position übernehmen“ und „Ausschnitt abspielen“.
+- **Im Spiel** (`apps/web/src/media/youtube.ts`) lädt die Seite die IFrame-API einmal und
+  erzeugt pro Clip einen Player von `youtube-nocookie.com` ohne Bedienelemente. `YouTubeMedia`
+  gibt ihm die Form eines Media-Elements, sodass derselbe `ClipSync` ihn steuert (Toleranz 1 s).
+  Ein vorgemerktes Video meldet die Position, an der es steht, und wird neu vorgemerkt statt
+  gespult (ein Sprung würde es starten); am Ende bleibt es stehen. Startet es 2,5 s nach
+  `playVideo()` nicht oder nur stumm, zählt das wie eine Ablehnung des Browsers: „Ton
+  einschalten“.
+- **Spoilerschutz:** Eine Abdeckung liegt über dem Player, bis er wirklich läuft (beim Puffern
+  am Anfang zeigte er sonst das Vorschaubild), und bei „nur Ton“ die ganze Zeit. Läuft das Video,
+  ist sie durchsichtig, fängt aber jeden Klick ab; ein dunkles Band verdeckt YouTubes Titelzeile.
+- **Fehler** des Players erklärt der Dialog: 101/150 Einbetten verboten, 100 nicht gefunden,
+  153 fehlender Referrer, sonst „kann gerade nicht“; lädt die API gar nicht (Blocker), steht das
+  ebenfalls da. Wer so einen Fehler hat, meldet sich nicht bereit.
+- **Referrer:** YouTube spielt nur mit Referrer (Fehler 153), deshalb
+  `<meta name="referrer" content="strict-origin-when-cross-origin">` und derselbe Header in
+  Caddy. Für die CSP (M12): `script-src https://www.youtube.com`, `frame-src
+https://www.youtube-nocookie.com https://www.youtube.com`, `img-src https://i.ytimg.com`.
+- **Tests:** Link-Parser, oEmbed-Prüfung mit Fake-`fetch`, `YouTubeMedia` mit einem Fake-Player
+  (`apps/web/src/media/testing.ts`), Spiel- und Editor-Tests mit Fake-`window.YT`, ein
+  Playwright-Test mit einer nachgebauten IFrame-API: Link einfügen, Vorschau, Ende übernehmen,
+  dann spielen zwei Browser den Clip gemeinsam, die Abdeckung hebt sich nur beim Abspielen.
 
 ## Import des alten Dinopardy
 

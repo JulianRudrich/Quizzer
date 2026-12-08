@@ -246,6 +246,26 @@ export const de = {
       audio: 'Audio',
       video: 'Video',
       youtube: 'YouTube-Clip',
+      youtubeLabel: 'oder ein YouTube-Video',
+      youtubePlaceholder: 'Link einfügen …',
+      youtubeAdd: 'Hinzufügen',
+      youtubeChecking: 'Wird geprüft …',
+      youtubeInvalid:
+        'Das ist kein YouTube-Link. Kopier ihn aus der Adresszeile oder über „Teilen“ bei YouTube.',
+      youtubeRefused: {
+        notEmbeddable:
+          'Dieses Video läuft nur auf YouTube – sein Besitzer erlaubt das Einbetten nicht. Nimm ein anderes oder lade die Datei hoch.',
+        notFound: 'Dieses Video gibt es nicht (mehr), oder es ist privat.',
+      },
+      youtubeUnchecked:
+        'YouTube ließ sich gerade nicht fragen, ob das Video eingebettet werden darf – probier die Vorschau.',
+      youtubeOpen: 'Auf YouTube',
+      youtubeOpenTitle: 'Video auf YouTube öffnen (neuer Tab)',
+      youtubePreview: 'Vorschau abspielen',
+      youtubePreviewNote: 'lädt den Player von YouTube',
+      startAfterVideo: 'Der Start liegt hinter dem Ende des Videos.',
+      youtubeAds:
+        'YouTube zeigt manchmal Werbung vor dem Video. Dann startet der Clip nicht bei allen gleichzeitig – für Musikrunden lieber die Datei hochladen.',
       start: 'Start',
       end: 'Ende',
       timeHint: 'Sekunden oder Minuten:Sekunden, z. B. 1:05,5',
@@ -437,7 +457,16 @@ export const de = {
       clipAudio: 'Audio-Clip',
       clipVideo: 'Video-Clip',
       clipYoutube: 'YouTube-Clip',
-      clipYoutubeLater: 'lässt sich noch nicht gemeinsam abspielen.',
+      clipProblem: 'Geht nicht',
+      youtubeProblems: {
+        embedding:
+          'Der Besitzer erlaubt das Abspielen auf anderen Seiten nicht – dieses Video läuft nur auf YouTube.',
+        notFound: 'Dieses Video gibt es nicht (mehr), oder es ist privat.',
+        referrer: 'YouTube verweigert die Wiedergabe auf dieser Seite.',
+        broken: 'YouTube kann dieses Video gerade nicht abspielen.',
+        unavailable:
+          'YouTube ist nicht erreichbar – vielleicht blockiert ein Werbe- oder Skriptblocker den Player.',
+      },
       clipWithAnswer: 'zur Antwort – erscheint beim Aufdecken.',
       stage: (stage: number, steps: number) => `Stufe ${stage} von ${steps}`,
       stageShort: (stage: number, steps: number) => `${stage}/${steps}`,

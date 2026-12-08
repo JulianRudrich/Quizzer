@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["src"]
+  // The shared package's ambient declarations (URL, structuredClone) come along with its code.
+  "include": ["src", "../shared/src/env.d.ts"]
 }

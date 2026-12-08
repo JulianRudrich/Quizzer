@@ -1,9 +1,17 @@
 import type { GameView } from '@quizzer/engine';
 import type { HostCommand } from '@quizzer/shared';
-import { buildQuiz, fixtureMediaInfo, type Scenario, scenario } from '@quizzer/engine/testing';
+import {
+  buildQuiz,
+  fixtureMediaInfo,
+  type Scenario,
+  scenario,
+  youtubeIdFor,
+} from '@quizzer/engine/testing';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna } from '../editor/testing';
+import { fakeYouTube } from '../media/testing';
+import { resetYouTubeApi, YT_STATE } from '../media/youtube';
 import type * as SocketModule from '../realtime/socket';
 import { FakeSocket, type PendingRequest } from '../realtime/testing';
 import { jsonResponse, mockApi, renderRoute } from '../test-utils';
@@ -663,6 +671,96 @@ describe('media in the question', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Ton einschalten' }));
     expect(play).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(within(dialog()).queryByRole('alert')).toBeNull());
+  });
+});
+
+describe('YouTube clips', () => {
+  // r0c1q0 («C:r0c1» für 100) of the media fixture: the question plays the first 10 seconds of
+  // a YouTube video.
+  let youtube: ReturnType<typeof fakeYouTube>;
+  beforeEach(() => {
+    youtube = fakeYouTube();
+    window.YT = youtube.YT;
+  });
+  afterEach(() => {
+    delete window.YT;
+    resetYouTubeApi();
+  });
+
+  const youtubeGame = (hideVideo = false) => {
+    const quiz = buildQuiz({ media: true });
+    const clip = quiz.rounds[0]!.categories[1]!.questions[0]!.prompt.clip;
+    if (clip?.kind === 'youtube') clip.hideVideo = hideVideo;
+    const game = scenario({ quiz });
+    game.session.media = fixtureMediaInfo(quiz);
+    game.now = Date.now();
+    return game.join('anna', 'ben').start({ turn: 'anna' }).open('r0c1q0');
+  };
+  const dialog = () => screen.getByRole('dialog', { name: '«C:r0c1» für 100' });
+  const cover = () => within(dialog()).getByTestId('youtube-cover');
+  const player = async () => {
+    await waitFor(() => expect(youtube.players).toHaveLength(1));
+    return youtube.players[0]!;
+  };
+
+  it('plays the video for everyone under a cover that lifts only while it plays', async () => {
+    const game = youtubeGame();
+    await openGame(game.playerView('ben'));
+    expect(within(dialog()).getByText(/YouTube-Clip/).textContent).toBe('▶YouTube-Clip');
+    const yt = await player();
+    expect(yt.options.videoId).toBe(youtubeIdFor('r0c1q0'));
+    expect(dialog().contains(yt.iframe)).toBe(true);
+    expect(cover().dataset.covered).toBe('true');
+
+    await server(() => yt.ready());
+    const report = await nextRequest('game:cmd');
+    expect(report.payload).toMatchObject({
+      cmd: { type: 'mediaReady', slot: 'prompt', ready: true },
+    });
+    await server(() => report.resolve({ ok: true, data: { rev: rev + 1 } }));
+    expect(within(dialog()).getByText('Bereit')).toBeTruthy();
+
+    game.host({ type: 'media', slot: 'prompt', action: 'play' });
+    await update(game.playerView('ben'));
+    await waitFor(() => expect(yt.calls).toContain('play'));
+    // Starting, it would show the thumbnail; playing, the picture.
+    await server(() => yt.change(YT_STATE.BUFFERING));
+    expect(cover().dataset.covered).toBe('true');
+    await server(() => yt.change(YT_STATE.PLAYING));
+    expect(cover().dataset.covered).toBe('false');
+    await server(() => yt.change(YT_STATE.BUFFERING));
+    expect(cover().dataset.covered).toBe('false');
+    await server(() => yt.change(YT_STATE.PAUSED));
+    expect(cover().dataset.covered).toBe('true');
+  });
+
+  it('keeps a sound-only video covered and says when YouTube refuses it', async () => {
+    const game = youtubeGame(true);
+    await openGame(game.playerView('ben'));
+    expect(within(dialog()).getByText(/YouTube-Clip/).textContent).toBe('♪YouTube-Clip');
+    const yt = await player();
+    await server(() => yt.ready());
+    game.host({ type: 'media', slot: 'prompt', action: 'play' });
+    await update(game.playerView('ben'));
+    await server(() => yt.change(YT_STATE.PLAYING));
+    expect(cover().dataset.covered).toBe('true');
+
+    await server(() => yt.fail(150));
+    expect(within(dialog()).getByRole('alert').textContent).toBe(
+      'Der Besitzer erlaubt das Abspielen auf anderen Seiten nicht – dieses Video läuft nur auf YouTube.',
+    );
+    expect(within(dialog()).getByText('Geht nicht')).toBeTruthy();
+  });
+
+  it('says so when the YouTube player cannot be loaded at all', async () => {
+    delete window.YT;
+    const game = youtubeGame();
+    await openGame(game.playerView('ben'));
+    const script = document.head.querySelector('script[src*="youtube.com/iframe_api"]');
+    await server(() => script?.dispatchEvent(new Event('error')));
+    expect((await within(dialog()).findByRole('alert')).textContent).toMatch(
+      /^YouTube ist nicht erreichbar/,
+    );
   });
 });
 

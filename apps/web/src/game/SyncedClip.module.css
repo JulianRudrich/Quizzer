@@ -38,6 +38,121 @@
   background: #000;
 }
 
+/*
+ * YouTube: the player sits under a cover that lifts only while the video plays (thumbnail and
+ * title would give the answer away) and stays down for sound-only clips. Lifted, the cover is
+ * see-through but still takes every click, and a dark band hides YouTube's title bar.
+ */
+.youtube {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: var(--media-height, min(40dvh, 360px));
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--r-md);
+}
+
+/* Sound only: a short strip; the player behind it is never seen. */
+.youtubeSound {
+  aspect-ratio: auto;
+  height: clamp(92px, 16dvh, 136px);
+}
+
+.youtubePlayer,
+.youtubePlayer iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Over the title bar (title and channel name): solid where the text is, then fading out. */
+.youtube::after {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: clamp(64px, 28%, 140px);
+  content: '';
+  background: linear-gradient(180deg, #000 64%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.youtubeCover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 170, 40, 0.2), transparent 60%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.022) 0 2px,
+      rgba(255, 255, 255, 0) 2px 10px
+    ),
+    linear-gradient(180deg, var(--night-800), var(--night-950));
+  transition: opacity 0.5s ease;
+}
+
+.youtubeCover.lifted {
+  opacity: 0;
+}
+
+.youtubeMark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  color: var(--amber-200);
+  background: rgba(255, 181, 60, 0.1);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 196, 92, 0.45),
+    0 0 42px -6px rgba(255, 170, 40, 0.5);
+}
+
+.youtubeMark svg {
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+}
+
+.youtubeMark .play {
+  translate: 2px 0;
+}
+
+.youtubeSound .youtubeMark {
+  width: 50px;
+  height: 50px;
+}
+
+/* A sound-only clip that plays: the mark pulses like a speaker. */
+.live .youtubeSound .youtubeMark {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow:
+      inset 0 0 0 1.5px rgba(255, 196, 92, 0.75),
+      0 0 0 9px rgba(255, 181, 60, 0.07),
+      0 0 54px -4px rgba(255, 170, 40, 0.65);
+    scale: 1.05;
+  }
+}
+
+.broken .youtubeMark {
+  color: var(--lava-300);
+  background: rgba(255, 107, 79, 0.1);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 107, 79, 0.45),
+    0 0 42px -6px rgba(255, 107, 79, 0.35);
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -145,6 +260,22 @@
 
 .state[data-state='paused'] {
   color: var(--amber-200);
+}
+
+.state[data-state='problem'] {
+  color: var(--lava-300);
+  background: rgba(255, 107, 79, 0.12);
+}
+
+.problem {
+  margin: 0;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--lava-200);
+  background: rgba(255, 107, 79, 0.09);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 79, 0.26);
 }
 
 @keyframes spin {
@@ -357,12 +488,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wave i,
-  .state::before {
+  .state::before,
+  .youtubeMark {
     animation: none !important;
   }
 
   .fill,
-  .round {
+  .round,
+  .youtubeCover {
     transition: none;
   }
 }

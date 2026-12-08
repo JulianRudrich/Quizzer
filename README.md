@@ -30,8 +30,9 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 ## Ein Abend
 
 1. Quiz anlegen und im Editor füllen (allein oder mit Co-Autoren), auch mit Bildern, Audio und
-   Video zu Frage oder Antwort. Sobald eine Frage Inhalt hat und alle Dateien verarbeitet sind,
-   ist es **spielbereit**.
+   Video zu Frage oder Antwort oder einem YouTube-Link. Fragebilder lassen sich unscharf oder
+   verpixelt in Stufen aufdecken. Sobald eine Frage Inhalt hat und alle Dateien verarbeitet
+   sind, ist es **spielbereit**.
 2. Auf der Übersicht **Lobby öffnen**: Es gibt einen Code wie `K7QM2X` und den Link
    `/play/K7QM2X` zum Teilen im Discord.
 3. Die anderen treten per Code, Link oder über „Offene Spiele“ bei (bis zur Höchstzahl des

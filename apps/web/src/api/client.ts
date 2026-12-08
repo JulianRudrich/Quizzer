@@ -42,8 +42,11 @@ export async function apiPost<S extends z.ZodType>(
   path: string,
   body: unknown,
   schema: S,
+  init?: { signal?: AbortSignal },
 ): Promise<z.output<S>> {
-  return schema.parse(await request(path, { method: 'POST', body: JSON.stringify(body) }));
+  return schema.parse(
+    await request(path, { method: 'POST', body: JSON.stringify(body), signal: init?.signal }),
+  );
 }
 
 /** PUT or DELETE with a JSON response. */

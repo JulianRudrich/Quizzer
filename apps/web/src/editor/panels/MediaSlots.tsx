@@ -13,7 +13,6 @@ import {
   type DragEvent,
   type ReactNode,
   useEffect,
-  useId,
   useRef,
   useState,
 } from 'react';
@@ -23,9 +22,11 @@ import { Checkbox } from '../../components/Field';
 import { Segmented } from '../../components/Segmented';
 import { de } from '../../i18n/de';
 import { cx } from '../../lib/cx';
-import { formatClipTime, parseClipTime } from '../clipTime';
+import { formatClipTime } from '../clipTime';
 import { useEditor } from '../context';
 import { type Side, useSlotUpload } from '../media';
+import { TimeField, withRange } from './ClipRange';
+import { droppedLink, useYoutubeLink, YoutubeItem, YoutubeLinkField } from './YoutubeSlot';
 import styles from './MediaSlots.module.css';
 
 type FileClip = Extract<QuizClip, { mediaId: string }>;
@@ -39,6 +40,11 @@ function hasFiles(event: DragEvent): boolean {
   return event.dataTransfer.types.includes('Files');
 }
 
+function hasLink(event: DragEvent): boolean {
+  const types = event.dataTransfer.types;
+  return types.includes('text/uri-list') || types.includes('text/plain');
+}
+
 /** A drop zone that is also a file button (the invisible input covers it). */
 function FilePicker({
   accept,
@@ -47,6 +53,7 @@ function FilePicker({
   title,
   compact = false,
   onFile,
+  onLink,
 }: {
   accept: string;
   label: string;
@@ -54,6 +61,8 @@ function FilePicker({
   title?: string;
   compact?: boolean;
   onFile: (file: File) => void;
+  /** Takes a dropped link too (a YouTube video dragged from another tab). */
+  onLink?: (link: string) => void;
 }) {
   const [over, setOver] = useState(false);
   return (
@@ -61,7 +70,7 @@ function FilePicker({
       className={cx(styles.picker, compact && styles.compact, over && styles.over)}
       title={title}
       onDragOver={(event) => {
-        if (!hasFiles(event)) return;
+        if (!hasFiles(event) && !(onLink && hasLink(event))) return;
         event.preventDefault();
         setOver(true);
       }}
@@ -70,7 +79,9 @@ function FilePicker({
         event.preventDefault();
         setOver(false);
         const file = event.dataTransfer.files[0];
+        const link = file ? null : droppedLink(event.dataTransfer);
         if (file) onFile(file);
+        else if (link && onLink) onLink(link);
       }}
     >
       <input
@@ -136,12 +147,14 @@ function Slot({
   side,
   slot,
   filled,
+  onLink,
   children,
 }: {
   questionId: string;
   side: Side;
   slot: MediaSlot;
   filled: boolean;
+  onLink?: (link: string) => void;
   children: ReactNode;
 }) {
   const upload = useSlotUpload(questionId, side, slot);
@@ -159,6 +172,7 @@ function Slot({
           hint={t.dropHint}
           title={image ? t.imageTypes : t.clipTypes}
           onFile={upload.start}
+          onLink={onLink}
         />
       )}
       {upload.error && (
@@ -368,82 +382,6 @@ function StagePreview({
   );
 }
 
-/** Start or end of a clip; keeps what is typed until it is a valid position. */
-function TimeField({
-  label,
-  valueMs,
-  placeholder,
-  check,
-  onCommit,
-  onTake,
-  takeLabel,
-}: {
-  label: string;
-  valueMs: number | undefined;
-  placeholder: string;
-  /** A problem with this value, or null. */
-  check: (ms: number | undefined) => string | null;
-  onCommit: (ms: number | undefined) => void;
-  onTake: (() => void) | null;
-  takeLabel: string;
-}) {
-  const id = useId();
-  const [draft, setDraft] = useState<string | null>(null);
-  const text = draft ?? (valueMs === undefined ? '' : formatClipTime(valueMs));
-  const parsed = text.trim() === '' ? undefined : parseClipTime(text);
-  const problem = parsed === null ? t.timeHint : check(parsed);
-  return (
-    <div className={styles.time}>
-      <label htmlFor={id} className={styles.timeLabel}>
-        {label}
-      </label>
-      <div className={styles.timeRow}>
-        <input
-          id={id}
-          className={styles.timeInput}
-          value={text}
-          placeholder={placeholder}
-          inputMode="decimal"
-          aria-invalid={draft !== null && problem !== null}
-          onChange={(event) => {
-            const next = event.target.value;
-            setDraft(next);
-            const ms = next.trim() === '' ? undefined : parseClipTime(next);
-            if (ms !== null && check(ms) === null) onCommit(ms);
-          }}
-          onBlur={() => setDraft(null)}
-        />
-        {onTake && (
-          <button
-            type="button"
-            className={styles.take}
-            onClick={onTake}
-            title={takeLabel}
-            aria-label={takeLabel}
-          >
-            ⌖
-          </button>
-        )}
-      </div>
-      {draft !== null && problem && <p className={styles.timeProblem}>{problem}</p>}
-    </div>
-  );
-}
-
-/** The clip with a new range; a start at 0 and an end at the end of the file are left out. */
-function withRange(
-  clip: FileClip,
-  startMs: number | undefined,
-  endMs: number | undefined,
-): FileClip {
-  const { startMs: _start, endMs: _end, ...rest } = clip;
-  return {
-    ...rest,
-    ...(startMs !== undefined && startMs > 0 ? { startMs } : {}),
-    ...(endMs !== undefined ? { endMs } : {}),
-  };
-}
-
 function ClipItem({
   questionId,
   side,
@@ -599,6 +537,8 @@ export function SideMedia({
   const set = (patch: { image?: QuizImage | null; clip?: QuizClip | null }, immediate = true) =>
     session.edit({ type: 'setQuestion', questionId, [side]: patch }, { immediate });
   const { image, clip } = value;
+  const clipUpload = useSlotUpload(questionId, side, 'clip');
+  const link = useYoutubeLink((next) => set({ clip: next }));
 
   return (
     <div className={styles.media} role="group" aria-label={`${t.label} – ${sideName(side)}`}>
@@ -614,19 +554,21 @@ export function SideMedia({
           />
         )}
       </Slot>
-      <Slot questionId={questionId} side={side} slot="clip" filled={clip !== undefined}>
+      <Slot
+        questionId={questionId}
+        side={side}
+        slot="clip"
+        filled={clip !== undefined}
+        onLink={(text) => void link.add(text)}
+      >
         {clip &&
           (clip.kind === 'youtube' ? (
-            <div className={styles.item}>
-              <div className={styles.header}>
-                <p className={styles.title}>
-                  <span className={styles.kind}>{t.youtube}</span>
-                </p>
-                <Button variant="ghost" size="sm" onClick={() => set({ clip: null })}>
-                  {t.remove}
-                </Button>
-              </div>
-            </div>
+            <YoutubeItem
+              key={clip.videoId}
+              clip={clip}
+              onChange={(next) => set({ clip: next }, false)}
+              onRemove={() => set({ clip: null })}
+            />
           ) : (
             <ClipItem
               questionId={questionId}
@@ -638,6 +580,7 @@ export function SideMedia({
             />
           ))}
       </Slot>
+      {!clip && !clipUpload.progress && <YoutubeLinkField link={link} />}
     </div>
   );
 }

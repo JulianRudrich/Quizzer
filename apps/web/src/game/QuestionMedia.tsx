@@ -7,7 +7,7 @@ import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import { useBusy, useGame, useView } from './context';
 import styles from './QuestionMedia.module.css';
-import { ClipName, SyncedClip } from './SyncedClip';
+import { SyncedClip } from './SyncedClip';
 
 const t = de.game.question;
 
@@ -36,14 +36,7 @@ export function QuestionMedia({
         ) : (
           <ZoomableImage src={image.url} label={imageLabel} className={styles.image} />
         ))}
-      {clip &&
-        (clip.kind === 'youtube' ? (
-          <p className={styles.note}>
-            <ClipName clip={clip} /> {t.clipYoutubeLater}
-          </p>
-        ) : (
-          <SyncedClip slot={slot} clip={clip} playback={side.playback} />
-        ))}
+      {clip && <SyncedClip slot={slot} clip={clip} playback={side.playback} />}
     </div>
   );
 }
