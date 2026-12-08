@@ -84,4 +84,28 @@ describe('media pool', () => {
     expect(element.volume).toBe(0.3);
     expect(pool.channel('answer').element.volume).toBe(0.3);
   });
+
+  it('silences only this page, and tells the YouTube players', () => {
+    const { element } = pool.channel('prompt');
+    const heard: number[] = [];
+    const stop = pool.onVolume((volume) => heard.push(volume));
+
+    pool.setSilent(true);
+    expect(pool.isSilent).toBe(true);
+    expect(pool.volume).toBe(0);
+    expect(element.volume).toBe(0);
+    // Elements made while silent start silent, and the device's setting stays as it was.
+    expect(pool.channel('answer').element.volume).toBe(0);
+    expect(soundSettings.getState().volume).toBe(0.8);
+    soundSettings.setState({ volume: 0.5 });
+    expect(element.volume).toBe(0);
+
+    pool.setSilent(false);
+    expect(element.volume).toBe(0.5);
+    expect(heard).toEqual([0, 0, 0.5]);
+
+    stop();
+    pool.setSilent(true);
+    expect(heard).toEqual([0, 0, 0.5]);
+  });
 });

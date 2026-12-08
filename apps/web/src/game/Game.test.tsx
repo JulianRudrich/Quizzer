@@ -11,10 +11,12 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna } from '../editor/testing';
 import { fakeYouTube } from '../media/testing';
+import { SoundEffects } from '../media/effects';
 import { resetYouTubeApi, YT_STATE } from '../media/youtube';
 import type * as SocketModule from '../realtime/socket';
 import { FakeSocket, type PendingRequest } from '../realtime/testing';
 import { jsonResponse, mockApi, renderRoute } from '../test-utils';
+import { IDLE_MS } from './Presentation';
 
 // The page talks to a FakeSocket instead of the server.
 const sockets = vi.hoisted(() => {
@@ -56,13 +58,14 @@ async function server(action: () => void) {
 
 let rev = 0;
 
-/** Opens the game page and answers the join with `view`. */
-async function openGame(view: GameView, path = `/play/${CODE}`) {
+/** Opens the game page (or its presentation) and answers the join with `view`. */
+async function openGame(view: GameView, { present = false } = {}) {
   rev = 1;
-  renderRoute(path);
+  renderRoute(present ? `/play/${CODE}/present` : `/play/${CODE}`);
   await waitFor(() => expect(socket.has('game:join')).toBe(true));
   const join = socket.take('game:join');
-  expect(join.payload).toEqual({ code: CODE });
+  // The presentation watches: it never sees an answer before the reveal.
+  expect(join.payload).toEqual(present ? { code: CODE, as: 'spectator' } : { code: CODE });
   await server(() =>
     join.resolve({
       ok: true,
@@ -118,6 +121,24 @@ describe('game page', () => {
     expect(screen.getByRole('region', { name: 'Spielbrett' })).toBeTruthy();
     expect(screen.getByRole('article', { name: 'anna: 0, ist dran' })).toBeTruthy();
     expect(screen.getByRole('article', { name: 'ben: 0' })).toBeTruthy();
+  });
+
+  it('copies the link to the game with a click on the code', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      await openGame(scenario().join('anna', 'ben').start({ turn: 'anna' }).playerView('ben'));
+      const code = button(`Link kopieren (Code ${CODE})`);
+      expect(code.textContent).toBe(`Code${CODE}`);
+      fireEvent.click(code);
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/play/${CODE}`);
+      expect(await screen.findByText('Link kopiert')).toBeTruthy();
+      expect(code.textContent).toBe(`Kopiert${CODE}`);
+      // Only hosts open the presentation.
+      expect(screen.queryByRole('link', { name: 'Präsentation' })).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 
   it('lets players wait in the lobby and the host remove them', async () => {
@@ -948,6 +969,246 @@ describe('team mode', () => {
     const finale = screen.getByRole('dialog', { name: 'Gewonnen hat' });
     expect(within(finale).getByText('Rot', { selector: 'p' })).toBeTruthy();
     expect(within(finale).getByText('anna, carl', { selector: 'p' })).toBeTruthy();
+  });
+});
+
+describe('presentation', () => {
+  const toolbar = () => screen.getByRole('toolbar', { name: 'Präsentation' });
+  // The page's root: it marks a resting mouse.
+  const root = () => toolbar().parentElement!;
+  const address = `${window.location.host}/play/${CODE}`;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const name of ['fullscreenEnabled', 'fullscreenElement', 'exitFullscreen']) {
+      Reflect.deleteProperty(document, name);
+    }
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen');
+  });
+
+  it('asks about the sound first, with the lobby behind it to share', async () => {
+    const game = scenario().join('anna', 'ben');
+    await openGame(game.playerView(null), { present: true });
+    expect(document.title).toBe('Präsentation: Testquiz · Dinopardy!');
+
+    const start = screen.getByRole('dialog', { name: 'Testquiz' });
+    expect(within(start).getByText(/^Teile dieses Fenster im Discord-Stream/)).toBeTruthy();
+    // The lobby waits behind the card, out of reach: the code and the address to type.
+    const invite = screen.getByRole('region', { name: 'Mitspielen mit dem Code' });
+    expect(invite.closest('[inert]')).not.toBeNull();
+    expect(within(invite).getByText(CODE)).toBeTruthy();
+    expect(within(invite).getByText(address)).toBeTruthy();
+    expect(screen.getByText('Gleich geht’s los – der Host startet das Spiel.')).toBeTruthy();
+    // Nothing to click on the stream: no way back, no sound control, no role.
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('slider', { name: 'Lautstärke' })).toBeNull();
+    expect(screen.queryByText('Zuschauer')).toBeNull();
+    expect(screen.queryByRole('toolbar')).toBeNull();
+
+    fireEvent.click(button('Ohne Ton starten', start));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(invite.closest('[inert]')).toBeNull();
+    expect(button('Ton', toolbar()).getAttribute('aria-pressed')).toBe('false');
+    // Full screen only where the browser offers it.
+    expect(within(toolbar()).queryByRole('button', { name: 'Vollbild' })).toBeNull();
+
+    // Teams: whoever picks them.
+    game.teams({ Rot: ['anna'], Blau: ['ben'] });
+    await update(game.playerView(null));
+    expect(screen.getByText('Der Host teilt die Teams ein.')).toBeTruthy();
+    game.host({ type: 'setTeamPick', open: true });
+    await update(game.playerView(null));
+    expect(screen.getByText('Die Spieler wählen ihr Team selbst.')).toBeTruthy();
+  });
+
+  it('shows board and question without controls, and the answer only once revealed', async () => {
+    const game = scenario().join('anna', 'ben').start({ turn: 'anna' });
+    await openGame(game.playerView(null), { present: true });
+    fireEvent.click(button('Ohne Ton starten'));
+    // Quiz and round, and for those who come late how to join.
+    expect(screen.getByText('«R:r0»')).toBeTruthy();
+    expect(screen.getByText('Mitspielen').parentElement?.textContent).toBe(`Mitspielen${address}`);
+    expect(screen.getByRole('region', { name: 'Spielbrett' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'anna: 0, ist dran' })).toBeTruthy();
+
+    game.open('r0c0q0');
+    await update(game.playerView(null));
+    const dialog = screen.getByRole('dialog', { name: '«C:r0c0» für 100' });
+    expect(within(dialog).getByText('«P:r0c0q0»')).toBeTruthy();
+    expect(within(dialog).getByRole('status').textContent).toBe('anna ist dran');
+    // No sound control, no buzzer.
+    expect(within(dialog).queryByRole('button')).toBeNull();
+    expect(document.body.textContent).not.toContain('«A:');
+
+    game.reveal();
+    await update(game.playerView(null));
+    expect(within(dialog).getByLabelText('Antwort').textContent).toBe('«A:r0c0q0»');
+  });
+
+  it('plays sound only once started with it, switched with the button or the M key', async () => {
+    const effects = vi.spyOn(SoundEffects.prototype, 'play');
+    const quiz = buildQuiz({ media: true });
+    const game = scenario({ quiz });
+    game.session.media = fixtureMediaInfo(quiz);
+    game.join('anna', 'ben').start({ turn: 'anna' }).open('r0c0q1');
+    await openGame(game.playerView(null), { present: true });
+    const clip = document.querySelector<HTMLVideoElement>(
+      'video[src="/m/vid-p-r0c0q1/main?s=sig"]',
+    );
+    if (!clip) throw new Error('no clip');
+    expect(clip.volume).toBe(0);
+    // A spectator's browser is nobody to wait for: it reports nothing to the host.
+    await server(() => clip.dispatchEvent(new Event('canplaythrough')));
+    expect(socket.has('game:cmd')).toBe(false);
+
+    fireEvent.click(button('Mit Ton starten'));
+    const sound = button('Ton', toolbar());
+    expect(sound.getAttribute('aria-pressed')).toBe('true');
+    expect(clip.volume).toBe(0.8);
+
+    fireEvent.keyDown(document.body, { key: 'm' });
+    expect(sound.getAttribute('aria-pressed')).toBe('false');
+    expect(clip.volume).toBe(0);
+    await server(() => socket.receive('game:fx', { gameId: GAME_ID, fx: [{ type: 'finale' }] }));
+    expect(effects).not.toHaveBeenCalled();
+
+    fireEvent.click(sound);
+    expect(clip.volume).toBe(0.8);
+    await server(() => socket.receive('game:fx', { gameId: GAME_ID, fx: [{ type: 'finale' }] }));
+    expect(effects).toHaveBeenCalledWith('finale', 0.8, 0);
+    // Keys with a modifier belong to the browser.
+    fireEvent.keyDown(document.body, { key: 'm', ctrlKey: true });
+    expect(clip.volume).toBe(0.8);
+  });
+
+  it('goes full screen with the button or the F key, where the browser offers it', async () => {
+    let fullscreenElement: Element | null = null;
+    const change = (element: Element | null) => {
+      fullscreenElement = element;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    };
+    const requestFullscreen = vi.fn(() => change(document.documentElement));
+    const exitFullscreen = vi.fn(() => change(null));
+    Object.defineProperties(document, {
+      fullscreenEnabled: { configurable: true, value: true },
+      fullscreenElement: { configurable: true, get: () => fullscreenElement },
+      exitFullscreen: { configurable: true, value: exitFullscreen },
+    });
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: requestFullscreen,
+    });
+
+    await openGame(scenario().join('anna', 'ben').playerView(null), { present: true });
+    // Not before the start.
+    fireEvent.keyDown(document.body, { key: 'f' });
+    expect(requestFullscreen).not.toHaveBeenCalled();
+
+    fireEvent.click(button('Ohne Ton starten'));
+    const fullscreen = button('Vollbild', toolbar());
+    expect(fullscreen.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(fullscreen);
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(fullscreen.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.keyDown(document.body, { key: 'F' });
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+    expect(fullscreen.getAttribute('aria-pressed')).toBe('false');
+    // A key held down does not switch it back and forth.
+    fireEvent.keyDown(document.body, { key: 'f', repeat: true });
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+
+    // Refused (the browser wants a click): nothing changes.
+    requestFullscreen.mockReturnValueOnce(Promise.reject(new TypeError('not allowed')));
+    fireEvent.keyDown(document.body, { key: 'f' });
+    await server(() => undefined);
+    expect(fullscreen.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('hides the cursor and the toolbar while the mouse rests', async () => {
+    await openGame(scenario().join('anna', 'ben').playerView(null), { present: true });
+    fireEvent.click(button('Ohne Ton starten'));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.pointerMove(window);
+    expect(root().dataset.idle).toBeUndefined();
+    act(() => {
+      vi.advanceTimersByTime(IDLE_MS - 1);
+    });
+    expect(root().dataset.idle).toBeUndefined();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(root().dataset.idle).toBe('true');
+
+    fireEvent.pointerMove(window);
+    expect(root().dataset.idle).toBeUndefined();
+  });
+
+  it('shows the finale and the result without buttons', async () => {
+    const game = winnerScenario();
+    game.host({ type: 'showFinale' });
+    await openGame(game.playerView(null), { present: true });
+    fireEvent.click(button('Ohne Ton starten'));
+    const finale = screen.getByRole('dialog', { name: 'Gewonnen hat' });
+    expect(within(finale).getByText('anna', { selector: 'p' })).toBeTruthy();
+    expect(within(finale).queryByRole('button')).toBeNull();
+
+    game.end(true);
+    await update(game.playerView(null));
+    expect(screen.getByText('Gewonnen hat')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('explains a code without a game, without asking about the sound', async () => {
+    renderRoute(`/play/${CODE}/present`);
+    const join = await nextRequest('game:join');
+    expect(join.payload).toEqual({ code: CODE, as: 'spectator' });
+    await server(() => join.resolve({ ok: false, code: 'NOT_FOUND' }));
+    expect(screen.getByRole('alert').textContent).toBe('Zu diesem Code gibt es kein Spiel.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('toolbar')).toBeNull();
+
+    cleanup();
+    renderRoute('/play/nope/present');
+    expect(await screen.findByRole('heading', { name: /nicht gefunden/i })).toBeTruthy();
+  });
+
+  it('opens for hosts in a window of its own, which is not loaded again', async () => {
+    const presentation = {
+      location: { pathname: '/', href: 'about:blank' },
+      focus: vi.fn(),
+    };
+    const open = vi.fn<typeof window.open>(() => presentation as unknown as Window);
+    vi.stubGlobal('open', open);
+    await openGame(scenario().join('anna', 'ben').hostView());
+    const link = screen.getByRole('link', { name: 'Präsentation' });
+    expect(link.getAttribute('href')).toBe(`/play/${CODE}/present`);
+    expect(link.getAttribute('target')).toBe('dinopardy-present');
+
+    // fireEvent says false when the page took over the click.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(open).toHaveBeenCalledWith('', 'dinopardy-present', 'popup,width=1280,height=720');
+    expect(presentation.location.href).toBe(`/play/${CODE}/present`);
+    expect(presentation.focus).toHaveBeenCalledTimes(1);
+
+    // Open already: only brought forward (loaded again, it would ask about the sound again).
+    presentation.location = { pathname: `/play/${CODE}/present`, href: 'unchanged' };
+    fireEvent.click(link);
+    expect(presentation.location.href).toBe('unchanged');
+    expect(presentation.focus).toHaveBeenCalledTimes(2);
+
+    // No window (the browser refused it): the link opens the presentation by itself.
+    open.mockReturnValueOnce(null);
+    let followed = false;
+    const follow = (event: Event) => {
+      followed = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener('click', follow);
+    fireEvent.click(link);
+    document.removeEventListener('click', follow);
+    expect(followed).toBe(true);
   });
 });
 

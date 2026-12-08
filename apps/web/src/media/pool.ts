@@ -36,6 +36,8 @@ export class MediaPool {
   /** Syncs of players outside the pool (YouTube): "Ton einschalten" retries them too. */
   private readonly attached = new Set<ClipSync>();
   private readonly unlocked = new WeakSet<HTMLMediaElement>();
+  private readonly volumeListeners = new Set<(volume: number) => void>();
+  private silent = false;
   private unsubscribe: (() => void) | null = null;
 
   /** `now`: the server's time in ms, the clock of every clip. */
@@ -43,9 +45,32 @@ export class MediaPool {
 
   /** Follows the volume setting; `start` and `dispose` may alternate (React StrictMode). */
   start(): void {
-    this.unsubscribe ??= soundSettings.subscribe((settings) => {
-      for (const { element } of this.channels.values()) element.volume = settings.volume;
-    });
+    this.unsubscribe ??= soundSettings.subscribe(() => this.applyVolume());
+  }
+
+  /** How loud clips and effects play here: the device's setting, or nothing while silent. */
+  get volume(): number {
+    return this.silent ? 0 : soundSettings.getState().volume;
+  }
+
+  get isSilent(): boolean {
+    return this.silent;
+  }
+
+  /**
+   * Silences this page only (a presentation whose audience hears the clips in their own
+   * browsers); the device's stored setting stays as it is. Clips go on playing, without sound.
+   */
+  setSilent(silent: boolean): void {
+    if (this.silent === silent) return;
+    this.silent = silent;
+    this.applyVolume();
+  }
+
+  /** Players outside the pool (YouTube) follow the volume; returns how to stop. */
+  onVolume(listener: (volume: number) => void): () => void {
+    this.volumeListeners.add(listener);
+    return () => this.volumeListeners.delete(listener);
   }
 
   /** The element of a slot and the sync that drives it. */
@@ -130,11 +155,17 @@ export class MediaPool {
     this.effects.close();
   }
 
+  private applyVolume(): void {
+    const volume = this.volume;
+    for (const { element } of this.channels.values()) element.volume = volume;
+    for (const listener of this.volumeListeners) listener(volume);
+  }
+
   private createElement(): HTMLVideoElement {
     const element = document.createElement('video');
     element.preload = 'auto';
     element.playsInline = true;
-    element.volume = soundSettings.getState().volume;
+    element.volume = this.volume;
     return element;
   }
 }

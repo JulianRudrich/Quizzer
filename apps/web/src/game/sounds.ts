@@ -32,15 +32,14 @@ export function effectSounds(fx: Effect[]): EffectName[] {
   return names;
 }
 
-/** Plays the game's sound effects (unless switched off on this device). */
+/** Plays the game's sound effects (unless switched off on this device or silent here). */
 export function useGameSounds(session: GameSession, pool: MediaPool): void {
   useEffect(
     () =>
       session.onEffects((fx) => {
-        const { effects, volume } = soundSettings.getState();
-        if (!effects) return;
+        if (!soundSettings.getState().effects || pool.isSilent) return;
         effectSounds(fx).forEach((name, index) =>
-          pool.effects.play(name, volume, index * SOUND_GAP_S),
+          pool.effects.play(name, pool.volume, index * SOUND_GAP_S),
         );
       }),
     [session, pool],

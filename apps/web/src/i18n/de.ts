@@ -382,7 +382,29 @@ export const de = {
     code: 'Code',
     copyLink: 'Link kopieren',
     copied: 'Link kopiert',
+    copiedShort: 'Kopiert',
     round: (n: number) => `Runde ${n}`,
+    present: {
+      open: 'Präsentation',
+      openTitle:
+        'Die große Ansicht für den Discord-Stream, ohne Antworten und Bedienelemente – in einem eigenen Fenster zum Teilen',
+      title: 'Präsentation',
+      intro:
+        'Teile dieses Fenster im Discord-Stream. Brett, Fragen und Clips erscheinen hier groß, Antworten erst, wenn der Host sie aufdeckt.',
+      withSound: 'Mit Ton starten',
+      withoutSound: 'Ohne Ton starten',
+      soundNote:
+        'Ohne Ton, wenn alle im eigenen Browser mitspielen und die Clips dort hören – sonst kommen sie doppelt an.',
+      keys: 'Tasten',
+      keyFullscreen: 'Vollbild',
+      keySound: 'Ton an/aus',
+      toolbar: 'Präsentation',
+      sound: 'Ton',
+      fullscreen: 'Vollbild',
+      join: 'Mitspielen',
+      joinWithCode: 'Mitspielen mit dem Code',
+      orLink: 'oder direkt über',
+    },
     lobby: {
       invite: 'Teilt den Code oder Link im Discord – dann kann es losgehen.',
       players: (count: number, max: number) => `Spieler (${count} von ${max})`,
@@ -407,6 +429,7 @@ export const de = {
       memberCount: (count: number) => (count === 1 ? '1 Spieler' : `${count} Spieler`),
       needTeams: 'Für ein Teamspiel brauchen mindestens zwei Teams Spieler.',
       hostAssigns: 'Der Host teilt die Teams ein.',
+      playersPick: 'Die Spieler wählen ihr Team selbst.',
       pickYourTeam: 'Such dir ein Team aus.',
       dragHint: 'Spieler auf ein anderes Team ziehen oder über ⇄ verschieben.',
     },

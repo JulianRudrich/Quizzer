@@ -13,6 +13,11 @@
   transition: box-shadow 0.3s;
 }
 
+/* A clip with a picture may grow where the page has room for it (the presentation). */
+.picture {
+  width: min(100%, var(--clip-width, 520px));
+}
+
 .live {
   box-shadow:
     inset 0 0 0 1px rgba(255, 196, 92, 0.38),

@@ -1,0 +1,300 @@
+/*
+ * The presentation fills the window edge to edge, like a show on a big screen: no page
+ * margins, nothing to scroll, no controls on the stream.
+ */
+.present {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.screen {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 1.8dvh, 24px) clamp(12px, 2vw, 36px) clamp(12px, 2.2dvh, 28px);
+  overflow: hidden auto;
+}
+
+/* The mouse rests: no cursor on the stream. */
+.present[data-idle],
+.present[data-idle] * {
+  cursor: none !important;
+}
+
+/* Header: logo, quiz and round on the left; how to join on the right. */
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 1.8vw, 26px);
+  margin-bottom: clamp(8px, 1.6dvh, 18px);
+}
+
+.logo {
+  font-size: clamp(22px, 3.4dvh, 36px);
+}
+
+.titles {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding-left: clamp(12px, 1.8vw, 26px);
+  border-left: 1px solid var(--line-strong);
+}
+
+.quizTitle {
+  min-width: 0;
+  font: 700 clamp(16px, 2.5dvh, 26px) / 1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.join {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0.5em 1.1em 0.55em;
+  font-size: clamp(14px, 2.1dvh, 20px);
+  white-space: nowrap;
+  background:
+    radial-gradient(90% 120% at 50% 0%, rgba(255, 181, 60, 0.12), transparent 75%),
+    rgba(2, 10, 8, 0.4);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 107, 0.32);
+}
+
+.joinLabel {
+  font: 700 0.62em/1 var(--font-ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.address {
+  font: 600 1em/1 var(--font-ui);
+  color: var(--bone-dim);
+}
+
+.address strong {
+  font: 800 1.3em/1 var(--font-display);
+  letter-spacing: 0.1em;
+  color: var(--amber-300);
+}
+
+/* Before it starts: the card in the spotlight over the live game. */
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(80% 70% at 50% 40%, rgba(3, 12, 10, 0.5), rgba(2, 7, 6, 0.86));
+  backdrop-filter: blur(10px) saturate(115%);
+  animation: fade 0.25s ease-out;
+}
+
+.card {
+  width: min(100%, 580px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(26px, 4dvh, 44px) clamp(20px, 4vw, 48px) clamp(20px, 3dvh, 30px);
+  text-align: center;
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgba(255, 181, 60, 0.17), transparent 72%),
+    linear-gradient(180deg, #12302a 0%, #0c211d 100%);
+  border-radius: 30px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 207, 107, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--shadow-pop);
+  animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+.mark {
+  display: block;
+  width: 66px;
+  height: 66px;
+  margin: 0 auto;
+  filter: drop-shadow(0 0 24px rgba(255, 170, 40, 0.35));
+}
+
+.kicker {
+  margin-top: 12px;
+  font: 800 13px/1.3 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--amber-300);
+}
+
+.cardTitle {
+  margin-top: 6px;
+  font: 800 clamp(26px, 3.4vw, 36px) / 1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  max-width: 44ch;
+  margin: 14px auto 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--bone-dim);
+  text-wrap: pretty;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.choices > button {
+  gap: 10px;
+  min-width: 200px;
+}
+
+.note {
+  max-width: 46ch;
+  margin: 14px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bone-faint);
+  text-wrap: pretty;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 16px;
+  font-size: 13.5px;
+  color: var(--bone-faint);
+  border-top: 1px solid var(--line);
+}
+
+.keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font: 700 12px/1 var(--font-ui);
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Sound and full screen: a small pill in the corner, above everything, while the mouse moves. */
+.toolbar {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(5, 15, 13, 0.78);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 14px 36px -12px rgba(0, 0, 0, 0.8);
+  transition:
+    opacity 0.4s,
+    translate 0.4s;
+}
+
+.present[data-idle] .toolbar:not(:has(:focus-visible)) {
+  opacity: 0;
+  translate: 0 -8px;
+  pointer-events: none;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px 7px 11px;
+  font: 700 13.5px/1 var(--font-ui);
+  color: var(--bone-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.tool:hover {
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tool[aria-pressed='true'] {
+  color: var(--amber-ink);
+  background: var(--amber-button);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.tool:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon .fill {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.choices .icon {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar {
+    transition: none;
+  }
+}

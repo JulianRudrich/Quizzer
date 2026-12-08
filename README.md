@@ -24,7 +24,7 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 | M7          | Clips für alle synchron, Bild-Zoom, Lautstärke, Soundeffekte              | ✅     |
 | M8          | Import des alten Dinopardy                                                | ✅     |
 | M9          | Leaderboard und Historie                                                  | ✅     |
-| M10         | YouTube, Bild-Effekte (Unschärfe, Pixel), Präsentationsansicht            | ⏳     |
+| M10         | YouTube, Bild-Effekte (Unschärfe, Pixel), Präsentationsansicht            | ✅     |
 | M11–M12     | Webcams, Härtung                                                          | –      |
 
 ## Ein Abend
@@ -43,8 +43,14 @@ Installation und Betrieb auf dem VPS in [`docs/runbook.md`](docs/runbook.md).
 5. Der Host startet, öffnet Felder, bewertet mit ✓/✗, gibt den Buzzer frei, deckt auf und kann
    jeden Schritt rückgängig machen. Clips startet er für alle zugleich und sieht vorher, wessen
    Browser sie schon geladen hat. Siegerehrung und Spielende („werten“ oder nicht) ebenfalls
-   über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts.
-6. Danach führt „Zum Spielbericht“ zum Abend: Endstand, das Brett am Ende jeder Runde und alle
+   über den Host. Ein Neuladen oder kurzer Verbindungsabbruch kostet nichts. Ein Klick auf den
+   Code oben kopiert den Link zum Spiel.
+6. Optional für den **Discord-Stream**: Über „Präsentation“ im Kopf öffnet der Host ein eigenes
+   Fenster mit der großen Ansicht. Es zeigt Brett, Fragen, Clips, Spieler und Siegerehrung,
+   ohne Bedienelemente und ohne Antworten vor dem Aufdecken. Dieses Fenster teilt er im
+   Discord. „Mit Ton“ gilt, wenn die Zuschauer die Clips nur über den Stream hören, sonst
+   „Ohne Ton“. F schaltet Vollbild, M den Ton.
+7. Danach führt „Zum Spielbericht“ zum Abend: Endstand, das Brett am Ende jeder Runde und alle
    gespielten Fragen mit Antwort und wer richtig oder falsch lag. Gewertete Abende zählen fürs
    **Leaderboard** (gesamt, dieses Jahr, 90 Tage; Einzel oder Teams) und stehen unter
    **Vergangene Abende**. Beides auch auf der Übersicht.

@@ -109,7 +109,7 @@ function Podium({ standings, titleId }: { standings: Standing[]; titleId: string
 
 /** The award ceremony over the board; the host ends the game from here. */
 export function Finale() {
-  const { session } = useGame();
+  const { session, presenting } = useGame();
   const view = useView();
   const pending = useBusy();
   // Players can put it away for themselves; the host's "back to the board" hides it for all.
@@ -131,30 +131,33 @@ export function Finale() {
       >
         <Confetti />
         <Podium standings={view.finale.standings} titleId="finale-title" />
-        <div className={styles.actions}>
-          {view.role === 'host' ? (
-            <>
-              <Button
-                variant="ghost"
-                disabled={pending}
-                onClick={() => void session.send({ type: 'hideFinale' })}
-              >
-                {t.back}
+        {/* The presentation shows it until the host goes back to the board or ends. */}
+        {!presenting && (
+          <div className={styles.actions}>
+            {view.role === 'host' ? (
+              <>
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => void session.send({ type: 'hideFinale' })}
+                >
+                  {t.back}
+                </Button>
+                <ArmedButton
+                  variant="gold"
+                  disabled={pending}
+                  onConfirm={() => void session.send({ type: 'endGame', record: true })}
+                >
+                  {t.endAndRecord}
+                </ArmedButton>
+              </>
+            ) : (
+              <Button variant="ghost" onClick={() => setDismissed(true)}>
+                {t.close}
               </Button>
-              <ArmedButton
-                variant="gold"
-                disabled={pending}
-                onConfirm={() => void session.send({ type: 'endGame', record: true })}
-              >
-                {t.endAndRecord}
-              </ArmedButton>
-            </>
-          ) : (
-            <Button variant="ghost" onClick={() => setDismissed(true)}>
-              {t.close}
-            </Button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -162,6 +165,7 @@ export function Finale() {
 
 /** An ended game: the final standings, or why there are none. */
 export function Result() {
+  const { presenting } = useGame();
   const view = useView();
   const gameId = useGameState((state) => state.gameId);
   const result = view.result;
@@ -181,16 +185,18 @@ export function Result() {
             {t.aborted}
           </p>
         )}
-        <div className={styles.actions}>
-          <Link to="/" className={buttonClass('gold')}>
-            {de.game.toDashboard}
-          </Link>
-          {recorded && gameId && (
-            <Link to={`/history/${gameId}`} className={buttonClass('ghost')}>
-              {t.report}
+        {!presenting && (
+          <div className={styles.actions}>
+            <Link to="/" className={buttonClass('gold')}>
+              {de.game.toDashboard}
             </Link>
-          )}
-        </div>
+            {recorded && gameId && (
+              <Link to={`/history/${gameId}`} className={buttonClass('ghost')}>
+                {t.report}
+              </Link>
+            )}
+          </div>
+        )}
       </section>
     </main>
   );

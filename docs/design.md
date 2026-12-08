@@ -68,6 +68,14 @@ eigenes CSS-Modul daneben.
   Runde das Brett am Ende: Farn mit ✓ = richtig beantwortet, Lava mit ✗ = niemand lag richtig,
   gestrichelt = nicht gespielt. Darunter die Fragen als Karten (Frage | Antwort, die Antwort mit
   Bernsteinkante), wer geantwortet hat als Chips mit ✓/✗ und Punkten.
+- **Präsentation:** die Bühne ohne Seitenrand, randvoll im Fenster. Der Kopf ist schmal: Logo,
+  ein Strich, Quiz und Runde, rechts eine Bernstein-Pille „Mitspielen“ mit der Adresse, der Code
+  in Display-Schrift. In der Lobby stehen die Code-Kacheln groß und immer in einer Reihe (Größe
+  aus Container-Einheiten), darunter die Adresse zum Abtippen. Spielerkarten, Frage und Antwort
+  sind größer gesetzt, Videos füllen den Dialog in 16 : 9. Vor dem Start liegt eine Karte im
+  Bernstein-Spotlight über der Bühne (T-Rex, Quiztitel, „Mit Ton“ in Gold, „Ohne Ton“ als
+  Ghost, Tasten als `kbd`). Ton und Vollbild sitzen in einer Glas-Pille oben rechts, die mit dem
+  Mauszeiger verschwindet, wenn die Maus ruht; eingeschaltet sind sie Bernstein.
 - **Bühnenlicht:** kühles Licht von oben und feines Korn (`public/grain.svg`) im Hintergrund.
 
 ## Bausteine

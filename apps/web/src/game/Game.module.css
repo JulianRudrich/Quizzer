@@ -72,11 +72,12 @@
   min-width: 0;
 }
 
+/* The code, to read out in the voice channel; a click copies the link. */
 .code {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 5px 14px 6px;
+  padding: 5px 12px 6px 14px;
   font: 600 12px/1 var(--font-ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -85,12 +86,45 @@
   background: rgba(255, 181, 60, 0.06);
   border: 1px solid rgba(255, 207, 107, 0.3);
   border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.code:hover {
+  background: rgba(255, 181, 60, 0.12);
+  border-color: rgba(255, 207, 107, 0.55);
+}
+
+.code:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.codeLabel {
+  min-width: 4.2em;
+  text-align: right;
 }
 
 .code strong {
   font: 800 19px/1 var(--font-display);
   letter-spacing: 0.14em;
   color: var(--amber-300);
+}
+
+.copy {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.code:hover .copy {
+  color: var(--amber-200);
 }
 
 .role {
@@ -175,6 +209,48 @@
   .fit .table {
     flex: 1 1 0%;
     min-height: 0;
+  }
+}
+
+/* The presentation: board and players fill the window at any size, with bigger player cards
+   for the stream. */
+.presenting {
+  --board-flex: 1 1 0%;
+  --tile-min-height: 0px;
+  --card-width: clamp(110px, 19dvh, 240px);
+}
+
+.presenting .running,
+.presenting .table {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+/* The host's way to the presentation: a screen with a play sign; only the sign where the
+   header gets tight (the name stays for screen readers and in the tooltip). */
+.present svg {
+  width: 17px;
+  height: 17px;
+  margin-right: 7px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 1399.98px) {
+  .present svg {
+    margin-right: 0;
+  }
+
+  .presentLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 

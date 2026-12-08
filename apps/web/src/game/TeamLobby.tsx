@@ -89,7 +89,9 @@ export function TeamLobby() {
           </label>
         </div>
       ) : (
-        <p className={styles.hint}>{you && view.teamPickOpen ? t.pickYourTeam : t.hostAssigns}</p>
+        <p className={styles.hint}>
+          {view.teamPickOpen ? (you ? t.pickYourTeam : t.playersPick) : t.hostAssigns}
+        </p>
       )}
 
       <ul className={styles.teams}>

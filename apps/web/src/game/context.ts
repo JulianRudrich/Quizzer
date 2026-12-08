@@ -10,6 +10,8 @@ export interface GameContextValue {
   user: UserDto;
   /** The page's clip players and sound effects. */
   pool: MediaPool;
+  /** The presentation: the game as a big screen for a stream, without controls. */
+  presenting: boolean;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

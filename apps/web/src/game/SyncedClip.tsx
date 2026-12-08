@@ -12,7 +12,6 @@ import { useStore } from 'zustand';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import { ClipSync } from '../media/clipSync';
-import { soundSettings } from '../media/settings';
 import {
   loadYouTubeApi,
   YouTubeMedia,
@@ -138,7 +137,7 @@ function PooledClip({
   }, [pool, slot, clip, playback]);
 
   return (
-    <ClipConsole slot={slot} clip={clip} playback={playback} ready={ready}>
+    <ClipConsole slot={slot} clip={clip} playback={playback} ready={ready} picture={showVideo}>
       <div ref={screen} className={cx(styles.screen, showVideo && styles.shown)} />
     </ClipConsole>
   );
@@ -173,7 +172,7 @@ function YouTubeClip({
     if (!element) return;
     let gone = false;
     const media = new YouTubeMedia(element, {
-      volume: soundSettings.getState().volume,
+      volume: pool.volume,
       onProblem: setProblem,
       onState: (state) => {
         if (state === YT_STATE.PLAYING) setShowing(true);
@@ -186,8 +185,8 @@ function YouTubeClip({
       onReady: (value) => pool.setReady(slot, value ? source : null),
     });
     const detach = pool.attach(clipSync);
-    const unsubscribe = soundSettings.subscribe((settings) => {
-      media.volume = settings.volume;
+    const unsubscribe = pool.onVolume((volume) => {
+      media.volume = volume;
     });
     loadYouTubeApi().then(
       (yt) => {
@@ -226,6 +225,7 @@ function YouTubeClip({
       playback={playback}
       ready={ready && problem === null}
       problem={problem}
+      picture={!clip.hideVideo}
     >
       <div
         className={cx(
@@ -265,6 +265,7 @@ function ClipConsole({
   playback,
   ready,
   problem = null,
+  picture,
   children,
 }: {
   slot: MediaSlot;
@@ -272,6 +273,8 @@ function ClipConsole({
   playback: Playback | null;
   ready: boolean;
   problem?: YoutubeProblem | null;
+  /** Whether it shows a picture (the console may then grow, see `--clip-width`). */
+  picture: boolean;
   /** The picture, if any. */
   children: ReactNode;
 }) {
@@ -304,7 +307,10 @@ function ClipConsole({
   const host = role === 'host';
 
   return (
-    <div className={cx(styles.clip, playing && styles.live)} data-clip={slot}>
+    <div
+      className={cx(styles.clip, playing && styles.live, picture && styles.picture)}
+      data-clip={slot}
+    >
       {children}
       <div className={styles.head}>
         <ClipName clip={clip} />

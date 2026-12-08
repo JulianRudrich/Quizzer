@@ -75,6 +75,13 @@
   color: var(--bone-dim);
 }
 
+/* The address to type, on the presentation. */
+.address {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--amber-200);
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -243,5 +250,70 @@
 @keyframes blink {
   50% {
     opacity: 0.25;
+  }
+}
+
+/*
+ * The presentation: the code and the players side by side in the middle of the screen, big
+ * enough to read on a stream.
+ */
+.presenting {
+  width: min(100%, 1400px);
+  margin: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: stretch;
+  gap: clamp(16px, 2.4vw, 32px);
+}
+
+/* Teams need room for their columns: the code steps back a little. */
+.presenting.wide {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
+}
+
+/* The code fills its card on one line, as big as the card and the screen's height allow. */
+.presenting .invite {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: inline-size;
+}
+
+.presenting .codeLabel {
+  font-size: clamp(12px, 1.8dvh, 16px);
+}
+
+.presenting .code {
+  flex-wrap: nowrap;
+  gap: min(2.2cqi, 14px);
+  margin: clamp(14px, 2.6dvh, 28px) 0;
+}
+
+.presenting .letter {
+  width: min(14cqi, 104px, 11dvh);
+  height: auto;
+  aspect-ratio: 70 / 86;
+  font-size: min(9.4cqi, 72px, 7.4dvh);
+  border-radius: min(2.6cqi, 18px);
+}
+
+.presenting .hint {
+  font-size: clamp(15px, 2.2dvh, 21px);
+}
+
+.presenting .heading {
+  font-size: clamp(19px, 2.8dvh, 26px);
+}
+
+.presenting .actions {
+  grid-column: 1 / -1;
+}
+
+.presenting .waiting {
+  font-size: clamp(15px, 2.2dvh, 20px);
+}
+
+@media (max-width: 900px) {
+  .presenting {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -106,6 +106,7 @@ function TimerBar({ question }: { question: ViewQuestion }) {
 
 /** The open question, for everyone; hosts judge and control it from here. */
 export function QuestionDialog() {
+  const { presenting } = useGame();
   const view = useView();
   const dialog = useRef<HTMLElement>(null);
   // Focus moves into the dialog when it opens (the board behind it is inert).
@@ -125,16 +126,24 @@ export function QuestionDialog() {
     <div className={styles.backdrop}>
       <section
         ref={dialog}
-        className={cx(styles.dialog, host && styles.host, revealed && styles.revealed)}
+        className={cx(
+          styles.dialog,
+          host && styles.host,
+          revealed && styles.revealed,
+          presenting && styles.presenting,
+        )}
         role="dialog"
         aria-modal="true"
         aria-labelledby="question-meta"
         tabIndex={-1}
       >
         <TimerBar question={question} />
-        <div className={styles.sound}>
-          <SoundControl compact />
-        </div>
+        {/* The presentation has its own sound switch. */}
+        {!presenting && (
+          <div className={styles.sound}>
+            <SoundControl compact />
+          </div>
+        )}
         {/* What everyone sees; one stable tree before and after the reveal, so that a
             playing clip keeps playing. */}
         <div className={styles.show}>

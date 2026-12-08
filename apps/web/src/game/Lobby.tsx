@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { de } from '../i18n/de';
 import { cx } from '../lib/cx';
 import { useBusy, useGame, useView } from './context';
+import { joinAddress } from './format';
 import styles from './Lobby.module.css';
 import { PresenceBadge } from './PlayerRow';
 import { TeamLobby } from './TeamLobby';
@@ -14,7 +15,7 @@ import { canStart } from './teams';
 const MODES: readonly GameMode[] = ['solo', 'teams'];
 
 export function Lobby() {
-  const { session } = useGame();
+  const { session, presenting } = useGame();
   const view = useView();
   const pending = useBusy();
   const isHost = view.role === 'host';
@@ -22,10 +23,10 @@ export function Lobby() {
   const t = de.game.lobby;
 
   return (
-    <main className={cx(styles.lobby, teams && styles.wide)}>
+    <main className={cx(styles.lobby, teams && styles.wide, presenting && styles.presenting)}>
       <section className={styles.invite} aria-labelledby="lobby-code">
         <p className={styles.codeLabel} id="lobby-code">
-          {de.game.code}
+          {presenting ? de.game.present.joinWithCode : de.game.code}
         </p>
         <p className={styles.code}>
           <span className="visually-hidden">{session.code}</span>
@@ -35,7 +36,15 @@ export function Lobby() {
             </span>
           ))}
         </p>
-        <p className={styles.hint}>{t.invite}</p>
+        {presenting ? (
+          // On the stream nobody can click: the address to type.
+          <p className={styles.hint}>
+            {de.game.present.orLink}{' '}
+            <span className={styles.address}>{joinAddress(session.code)}</span>
+          </p>
+        ) : (
+          <p className={styles.hint}>{t.invite}</p>
+        )}
       </section>
 
       <section className={styles.players} aria-labelledby="lobby-players">
@@ -60,7 +69,9 @@ export function Lobby() {
             {teams && !canStart(view) && <p className={styles.startHint}>{t.needTeams}</p>}
           </>
         ) : (
-          <p className={styles.waiting}>{view.role === 'spectator' ? t.watching : t.waiting}</p>
+          <p className={styles.waiting}>
+            {view.role === 'spectator' && !presenting ? t.watching : t.waiting}
+          </p>
         )}
       </div>
     </main>

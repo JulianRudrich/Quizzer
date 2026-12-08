@@ -13,6 +13,11 @@ export function formatDelta(delta: number): string {
   return delta > 0 ? `+${delta}` : formatPoints(delta);
 }
 
+/** Where to join a game, as people type it: "dinopardy.example/play/K7QM2X". */
+export function joinAddress(code: string): string {
+  return `${window.location.host}/play/${code}`;
+}
+
 export function roundName(name: string, index: number): string {
   return name.trim() || de.game.round(index + 1);
 }

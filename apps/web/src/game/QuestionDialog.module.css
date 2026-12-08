@@ -565,3 +565,52 @@
     font-size: clamp(18px, 1.6vw, 22px);
   }
 }
+
+/* The presentation: a bigger card with bigger text and pictures; nobody works on it. Videos
+   are as wide as their height allows. */
+.presenting {
+  width: min(94vw, 1180px);
+}
+
+.presenting .stage {
+  --media-height: min(54dvh, 680px);
+  --clip-width: calc(var(--media-height) * 16 / 9 + 28px);
+}
+
+/* A clip brings its console (state, position): the picture leaves room for it. */
+.presenting .stage:has([data-clip]) {
+  --media-height: clamp(160px, 100dvh - 410px, 660px);
+}
+
+.presenting.revealed .stage {
+  --media-height: min(40dvh, 500px);
+}
+
+.presenting.revealed .stage:has([data-clip]) {
+  --media-height: clamp(140px, 100dvh - 470px, 500px);
+}
+
+.presenting .prompt {
+  font-size: clamp(28px, min(4.6vw, 8dvh), 72px);
+}
+
+.presenting:has(.stage img, .stage [data-clip]) .prompt {
+  font-size: clamp(24px, min(3.4vw, 6dvh), 52px);
+}
+
+.presenting.revealed .prompt,
+.presenting.revealed:has(.stage img, .stage [data-clip]) .prompt {
+  font-size: clamp(18px, min(2.2vw, 3.8dvh), 30px);
+}
+
+.presenting .answer {
+  font-size: clamp(34px, min(5.8vw, 10dvh), 88px);
+}
+
+.presenting .status {
+  font-size: clamp(16px, 2.3dvh, 21px);
+}
+
+.presenting .attempts {
+  font-size: clamp(14px, 2dvh, 18px);
+}

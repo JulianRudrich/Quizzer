@@ -211,6 +211,28 @@ describe('playing', () => {
     await carlClient.until((v) => v.question?.answer?.text === 'Hund');
   });
 
+  it('lets the host watch from a second window (the presentation) without the answers', async () => {
+    const { host, ben: benClient } = await runningGame();
+    const presentation = await client(anna);
+    expect((await presentation.joined(game.code, 'spectator')).role).toBe('spectator');
+    expect(presentation.playerView).toMatchObject({ role: 'spectator', you: null });
+    expect(presentation.view.players.map((player) => player.name)).toEqual(['Ben', 'Carl']);
+
+    // The host's own window keeps hosting.
+    await host.ok({ type: 'openTile', questionId: 't1' });
+    expect(host.hostView.question?.answer).toMatchObject({ text: 'Hund' });
+    const view = await presentation.until((v) => v.question !== null);
+    expect(view.question).toMatchObject({ prompt: { text: 'Bellt' }, answer: null });
+    expect(JSON.stringify(presentation.states)).not.toContain('Hund');
+    expect(await presentation.cmd({ type: 'reveal' })).toEqual({ ok: false, code: 'FORBIDDEN' });
+
+    // Closing the presentation changes nothing for the game.
+    presentation.socket.disconnect();
+    await host.ok({ type: 'reveal' });
+    await benClient.until((v) => v.question?.answer?.text === 'Hund');
+    expect(host.view.players.map((player) => player.name)).toEqual(['Ben', 'Carl']);
+  });
+
   it('tells hosts which players have loaded the clips, without resending unchanged views', async () => {
     const { host, ben: benClient, carl: carlClient } = await runningGame();
     await host.ok({ type: 'openTile', questionId: 't1' });

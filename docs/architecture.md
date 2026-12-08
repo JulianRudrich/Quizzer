@@ -316,6 +316,41 @@ https://www.youtube-nocookie.com https://www.youtube.com`, `img-src https://i.yt
   Playwright-Test mit einer nachgebauten IFrame-API: Link einfügen, Vorschau, Ende übernehmen,
   dann spielen zwei Browser den Clip gemeinsam, die Abdeckung hebt sich nur beim Abspielen.
 
+### Präsentationsansicht
+
+`/play/<code>/present` zeigt das Spiel als große Bühne für den Discord-Stream: Brett, Spieler,
+Frage, Clips und Siegerehrung, ohne Bedienelemente (`apps/web/src/game/Presentation.tsx`, die
+Bühne selbst teilt sie sich über `Stage.tsx` mit der Spielseite). Der Host öffnet sie im Kopf
+des Spiels mit „Präsentation“ in einem eigenen Fenster (`window.open` mit festem Namen). Ein
+weiterer Klick holt ein offenes Fenster nur nach vorn und lädt es nicht neu, sonst käme die
+Frage nach dem Ton wieder. Verweigert der Browser das Fenster, öffnet der Link einen Tab.
+
+- **Als Zuschauer:** Die Seite tritt mit `{as: 'spectator'}` bei, auch wenn der Host sie öffnet;
+  der Server gibt dann die Zuschauer-Rolle statt Host. So kommt nie eine Antwort vor dem
+  Aufdecken auf den Stream, und die Präsentation zählt nicht als Spieler. Zuschauer melden auch
+  keine Clip-Bereitschaft, der Host wartet nur auf die Spieler. Ein Nutzer darf mehrere
+  Verbindungen haben, das Fenster des Hosts bleibt Host.
+- **Ton:** Eine Startkarte fragt „Mit Ton“ oder „Ohne Ton“. Ohne Ton ist richtig, wenn alle die
+  Clips im eigenen Browser hören, sonst kämen sie doppelt an. Der Klick ist zugleich die Geste,
+  die der Browser für Ton verlangt. `MediaPool.setSilent()` schaltet nur diese Seite stumm: die
+  Clips, YouTube-Player (über `onVolume`) und die Soundeffekte. Die gespeicherte Lautstärke des
+  Geräts bleibt, wie sie ist; das Fenster teilt sie mit dem Fenster des Hosts.
+- **Bedienung:** Eine kleine Leiste oben rechts (Ton, Vollbild) und die Tasten M und F. Ruht die
+  Maus 2,5 s, verschwinden Zeiger und Leiste (`data-idle`), außer die Leiste hat den
+  Tastaturfokus. Vollbild gibt es nur, wo der Browser es anbietet.
+- **Layout:** Die Seite füllt das Fenster ohne Rand und ohne Scrollen, bei jeder Größe, etwa
+  1280 × 720 im Fenster und 1920 × 1080 im Vollbild (`dvh`, Container-Einheiten). Der Kopf zeigt
+  neben Quiz und Runde, wie man noch einsteigt (`<host>/play/<code>`). Die Lobby zeigt den Code
+  groß und die Adresse zum Abtippen. Frage, Antwort und Status sind größer gesetzt. Bilder und
+  Clips wachsen bis zu der Höhe, die der Dialog hergibt (`--media-height`, Videos mit
+  `--clip-width` in 16 : 9).
+- **Tests:**
+  - Web-Tests: Beitritt, Startkarte, Ton (Lautstärke der Elemente, Soundeffekte, Taste M),
+    Vollbild mit gestubbter Fullscreen-API, ruhende Maus mit Fake-Timern, Siegerehrung und
+    Ergebnis ohne Knöpfe, das Fenster mit gestubbtem `window.open`.
+  - Ein Playwright-Test öffnet das Fenster aus dem Kopf des Hosts und startet mit Ton. Er
+    prüft Lobby und Frage ohne Antwort, den Clip synchron zum Spieler, M und das Aufdecken.
+
 ## Import des alten Dinopardy
 
 Ablauf: Export-Skript im alten Dinopardy → Datei auf `/import` → Vorschau → Upload der Dateien →
